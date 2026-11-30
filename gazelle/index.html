@@ -638,6 +638,14 @@ body{padding-bottom:44px}
 .mpvt span{font-size:11px;color:var(--muted);line-height:1.3}.mpvt b{display:block;font-size:12px;color:var(--ink)}
 .mpvt.on{border-color:var(--accent);background:var(--accent-soft)}.mpvt.ander{opacity:.55}
 </style>
+<style>
+.vtads{display:flex;gap:14px;flex-wrap:wrap;margin:4px 0 18px}
+.vtlist{display:flex;flex-direction:column;gap:8px}
+.vtrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.vtrow small{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}.vtrow em{font-style:normal;color:var(--soft)}
+.vtnl{font-size:14px}.vtrow input{width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;color:var(--ink)}
+#visMis.over{background:var(--accent-soft)}.plan .mpvc img{width:24px;height:30px}
+</style>
 </head>
 <body>
 <div class="app">
@@ -648,7 +656,6 @@ body{padding-bottom:44px}
       <button role="tab" data-t="studio" aria-selected="true"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M11 6h3.5a1.5 1.5 0 011.5 1.5V9M9 14H5.5A1.5 1.5 0 014 12.5V11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Assets</span></button>
       <button role="tab" data-t="ok" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.7"/><path d="M6.8 10.2l2.2 2.2 4.3-4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Goedkeuren</span><em id="n-ok" hidden></em></button>
       <button role="tab" data-t="dco" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="8" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="11" y="3" width="6" height="5" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="13" width="6" height="4" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="11" y="10" width="6" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg><span>DCO</span></button>
-      <button role="tab" data-t="lok" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h14M10 3c2.2 2 2.2 12 0 14M10 3c-2.2 2-2.2 12 0 14" stroke="currentColor" stroke-width="1.5"/></svg><span>Lokalisatie</span></button>
       <button role="tab" data-t="merk" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8l2.1 4.3 4.7.7-3.4 3.3.8 4.7L10 13.6l-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Merk</span></button>
       <button role="tab" data-t="fmt" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><rect x="2.5" y="5" width="9" height="11" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="3" width="4.5" height="8" rx="1" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="4.5" height="4" rx="1" stroke="currentColor" stroke-width="1.7"/></svg><span>Formaten</span></button>
       <button role="tab" data-t="res" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M3 15l4.5-5 3.5 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 6h4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Resultaten</button>
@@ -701,7 +708,7 @@ body{padding-bottom:44px}
         <div class="dz"><svg viewBox="0 0 24 24" fill="none"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
         <div style="flex:1;min-width:220px"><h3 style="margin:0 0 4px">Sleep het mediaplan hierheen</h3><div class="note">Excel (.xlsx, .xls) of CSV, zoals het mediabureau het aanlevert. Niets opmaken: de tool leest alle tabbladen en herkent de kolommen zelf.</div></div>
         <div class="l" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="planKies">Bestand kiezen</button><button class="btn line" id="planVb">Laatste plan openen · Q4 2026</button><button class="btn ghost" id="planVbDl">Download als Excel</button></div>
-        <input type="file" id="planFile" accept=".xlsx,.xls,.csv,text/csv" hidden>
+        <input type="file" id="planFile" accept=".xlsx,.xls,.csv,.zip,text/csv" hidden>
       </div>
       <div id="planOut"></div>
     </section>
@@ -924,6 +931,11 @@ const FOTOS = {eclipse:"assets/eclipse_lifestyle.jpg", grenoble:"assets/grenoble
 const FOTOEL = {};
 for (const [k, u] of Object.entries(FOTOS)) { const i = new Image(); i.onload = () => renderAll(); i.src = u; FOTOEL[k] = i; }
 const fotoVan = f => { const i = FOTOEL[f.id] || (f.src && Object.entries(FOTOS).find(([k]) => f.src.includes(k)) ? FOTOEL[Object.entries(FOTOS).find(([k]) => f.src.includes(k))[0]] : null); return i && i.naturalWidth ? i : null; };
+const VFULL = {}, VISEL = {};
+const visVan = b => { if (!String(b || "").startsWith("vis:") || !S.mp || !S.mp.vis) return null; const code = b.slice(4), v = S.mp.vis.find(x => x.code === code); if (!v) return null;
+  const src = VFULL[code] || v.src; if (!src) return {v, img: null};
+  if (!VISEL[code] || VISEL[code].dataset.src !== src) { const i = new Image(); i.dataset.src = src; i.onload = () => renderAll(); i.src = src; VISEL[code] = i; }
+  return {v, img: VISEL[code].complete && VISEL[code].naturalWidth ? VISEL[code] : null}; };
 const heeftFoto = f => !!(FOTOS[f.id] || (f.src && Object.keys(FOTOS).some(k => f.src.includes(k))));
 const LOGO_D = ["M185.34221,46.630676 173.93123,46.630676 173.93123,37.328468 185.15395,37.328468 185.15395,33.562454 173.93123,33.562454 173.93123,25.766733 185.34221,25.766733 185.34221,22.000723 169.90152,22.000723 169.90152,50.396687 185.34221,50.396687Z",
  "M162.8392,46.630676 153.91365,46.630676 153.91365,22.000723 149.88408,22.000723 149.88408,50.396687 162.8392,50.396687Z",
@@ -1052,9 +1064,9 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   cv.width = Math.round(W * k); cv.height = Math.round(H * k);
   const c = cv.getContext("2d");
   c.setTransform(k, 0, 0, k, 0, 0);
-  const foto = f.beeld === "foto" && fotoVan(f), ink = foto ? "#FFFFFF" : NAVY;
+  const vi = visVan(f.beeld), foto = vi ? (vi.v.soort !== "Packshot" && vi.img) : (f.beeld === "foto" && fotoVan(f)), ink = foto ? "#FFFFFF" : NAVY;
   c.fillStyle = f.bg === "khaki" ? KHAKI : MINT; c.fillRect(0, 0, W, H);
-  const t = textsFor(f, L), img = foto || getImg(f), boxes = {};
+  const t = textsFor(f, L), img = foto || (vi && vi.v.soort === "Packshot" && vi.img) || getImg(f), boxes = {};
   const b = f.label !== "geen" ? AWEL[f.label] : null, bOk = b && b.naturalWidth;
   let R1, R2;
   if (!P) { // liggend 1.91:1, voorstel van iO in de Gazelle-stijl: tekst links, fiets rechts, logo linksonder
@@ -1265,7 +1277,7 @@ const AX = {
   dcoDat: {lbl: k => SUBS[k], all: () => Object.keys(SUBS)},
   dcoLab: {lbl: k => LABELS[k], all: () => Object.keys(LABELS)},
   dcoLoc: {lbl: k => LOCNAAM[k], all: () => Object.keys(LOCS)},
-  dcoImg: {lbl: k => k === "foto" ? "Sfeerbeeld" : "Packshot", all: f => heeftFoto(f) ? ["pack","foto"] : ["pack"]},
+  dcoImg: {lbl: k => String(k).startsWith("vis:") ? `${k.slice(4)} · ${((visVan(k) || {v: {}}).v.soort || "beeld").toLowerCase()}` : k === "foto" ? "Sfeerbeeld" : "Packshot", all: f => heeftFoto(f) ? ["pack","foto"] : ["pack"]},
   dcoLangs: {lbl: k => taalNaam(k), all: () => ["NL","FR"]}
 };
 function dcoAx(f, k) { if (!f[k] || !f[k].length) f[k] = k === "dcoLangs" ? ["NL"] : k === "dco" ? [f.kop] : k === "dcoDat" ? [f.sub] : k === "dcoLab" ? [f.label] : k === "dcoImg" ? [f.beeld || "pack"] : ["nl"]; if (k === "dcoImg" && !heeftFoto(f)) f[k] = ["pack"]; return f[k]; }
@@ -1273,7 +1285,7 @@ function dcoCombos(f) {
   const out = [];
   for (const lo of dcoAx(f,"dcoLoc")) for (const L of langsVan(f)) { if (L === "FR" && lo !== "be") continue;
     for (const im of dcoAx(f,"dcoImg")) for (const c of dcoAx(f,"dco")) for (const d of dcoAx(f,"dcoDat")) for (const lb of dcoAx(f,"dcoLab"))
-      out.push({L, v: {...f, kop: c, sub: d, label: lb, loc: lo, beeld: im, kopEigen: {NL:"", FR:""}}, key: [c, d, lb, im, lo].join("-")}); }
+      out.push({L, v: {...f, kop: c, sub: d, label: lb, loc: lo, beeld: im, kopEigen: {NL:"", FR:""}}, key: [c, d, lb, String(im).replace("vis:", ""), lo].join("-")}); }
   return out;
 }
 const taalMarkt = f => dcoCombos(f).reduce((s, x) => s.add(x.L + "|" + x.v.loc), new Set()).size;
@@ -1282,6 +1294,7 @@ const blokTekst = (f, k, o) => {
   const be = dcoAx(f, "dcoLoc").includes("be") && langsVan(f).includes("FR");
   if (k === "dco") return [S.dict.kop[o].NL, be ? S.dict.kop[o].FR : "enkel Nederlands"];
   if (k === "dcoDat") { const v = {...f, sub: o}; return [textsFor(v, "NL").sub, be ? textsFor(v, "FR").sub : "enkel Nederlands"]; }
+  if (k === "dcoImg" && String(o).startsWith("vis:")) { const x = visVan(o); return [o.slice(4), x ? `${x.v.soort}, ${x.v.naam}` : "beeld uit het mediaplan"]; }
   if (k === "dcoImg") return o === "foto" ? ["Sfeerbeeld", "fotostijl, witte tekst onderaan"] : ["Packshot", "vrijstaand op " + (f.bg === "khaki" ? "khaki" : "mint")];
   if (k === "dcoLab") return o === "geen" ? ["Geen keurmerk", "de kop draagt de boodschap"] : [LABELS[o], "linksonder, over het achterwiel"];
   return o === "nl" ? ["Nederland", "700+ winkels · Nederlands"] : ["België", `240+ winkels · ${langsVan(f).includes("FR") ? "Nederlands en Français" : "Nederlands"}`];
@@ -1471,13 +1484,33 @@ function tagHtml(s) { const [c, t] = STATUS[s]; return `<span class="tag ${c}"><
 function subnav(sel) {
   const f = film();
   const item = (k, naam, s) => `<button class="pt" data-sub="${k}" aria-pressed="${sel === k}"><span>${naam}</span>${s ? `<i class="dot ${s}"></i>` : ""}</button>`;
-  return `<div class="subnav">${item("overzicht", "Alle campagnes")}<span class="sep"></span>${platsFor(f).map(P => item(P, PLAT[P].naam, effS(okState(f.id, P).s))).join("")}${item("teksten", "DCO-varianten", tekstStand(f).s)}</div>`;
+  return `<div class="subnav">${item("overzicht", "Alle campagnes")}<span class="sep"></span>${platsFor(f).map(P => item(P, PLAT[P].naam, effS(okState(f.id, P).s))).join("")}${item("teksten", "DCO-varianten", tekstStand(f).s)}<span class="sep"></span>${item("talen", "Vertalingen")}</div>`;
 }
 function bindSubnav(root) { root.querySelectorAll("[data-sub]").forEach(b => b.addEventListener("click", () => { okSub = b.dataset.sub; if (okSub === "teksten") setTab("dco"); else { if (tab !== "ok") setTab("ok"); else renderOk(); } })); }
 const marktTxt = f => dcoAx(f, "dcoLoc").map(o => LOCNAAM[o]).join(" en ") + " · " + langsVan(f).join(" en ");
+let vtTaal = "FR";
+function vertaalHtml() {
+  const talen = [...new Set(S.films.flatMap(g => langsVan(g)))].filter(L => L !== "NL"), klant = isKlant();
+  if (!talen.length) return `<div class="card empty"><b>Alles loopt in het Nederlands</b><span>Zodra het mediaplan een tweede taal vraagt, kijk je hier alle vertalingen in één keer na.</span></div>`;
+  if (!talen.includes(vtTaal)) vtTaal = talen[0];
+  const D = S.dict, rij = (soort, key, gs) => { const e = D[soort][key]; if (!e) return "";
+    return `<div class="vtrow"><div><small>${soort === "kop" ? "Kop" : "Subregel"} · gebruikt bij ${esc(gs.map(g => g.naam).join(", "))}</small><span class="vtnl">${esc(e.NL)}</span></div><em>→</em>
+      <div>${klant ? `<span class="vtnl">${esc(e[vtTaal] || "")}</span>` : `<input data-vt="${soort}" data-vk="${esc(key)}" value="${esc(e[vtTaal] || "")}" aria-label="Vertaling ${taalNaam(vtTaal)}">`}</div></div>`; };
+  const gebruik = soort => { const m = {}; S.films.filter(g => langsVan(g).includes(vtTaal)).forEach(g => dcoAx(g, soort === "kop" ? "dco" : "dcoDat").forEach(k => (m[k] = m[k] || []).push(g))); return m; };
+  const thumbs = S.films.filter(g => langsVan(g).includes(vtTaal)).map(g => pvThumb(pv(g, {}, "4:5", {}, `${g.naam} · ${taalNaam(vtTaal)}`, vtTaal), 92, esc(g.naam))).join("");
+  return `<div class="card"><div class="toolbar"><div><h3>Vertalingen nakijken</h3><div class="note">Alle teksten in één taal, naast het Nederlands. Pas je een vertaling aan, dan staat ze meteen goed in elke ad, elk formaat en elke campagne die ze gebruikt.</div></div>
+    ${talen.length > 1 ? `<div class="seg two inl" role="group">${talen.map(L => `<button data-vtl="${L}" aria-pressed="${L === vtTaal}">${taalNaam(L)}</button>`).join("")}</div>` : `<span class="tag">${taalNaam(vtTaal)}</span>`}</div>
+    <div class="vtads">${thumbs}</div>
+    <div class="vtlist">${Object.entries(gebruik("kop")).map(([k, gs]) => rij("kop", k, gs)).join("")}${Object.entries(gebruik("sub")).map(([k, gs]) => rij("sub", k, gs)).join("")}</div>
+    <p class="note" style="margin:12px 0 0">{m} wordt de modelnaam, {n} het aantal winkels in die markt.</p></div>`;
+}
+document.addEventListener("change", e => { const t = e.target; if (!t.dataset || !t.dataset.vt) return;
+  const e1 = S.dict[t.dataset.vt][t.dataset.vk]; e1[vtTaal] = t.value.trim(); CUSTOM()[t.dataset.vt][t.dataset.vk] = e1; save(); renderAll(); toast("Vertaling aangepast in alle ads die ze gebruiken."); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-vtl]"); if (!b) return; vtTaal = b.dataset.vtl; renderOk(); });
 function renderOk() {
   const p = $("#p-ok"), klant = isKlant(), f = film();
   if (okSub === "teksten") okSub = "overzicht";
+  if (okSub === "talen") { p.innerHTML = subnav("talen") + vertaalHtml(); pvDraw(p); bindSubnav(p); return; }
   if (okSub === "overzicht") {
     const rows = S.films.map(g => { const cs = campStand(g); return `<tr data-f="${esc(g.id)}"><td><b>${esc(g.naam)}</b><small>${esc(marktTxt(g))}</small></td>${PK.map(P => platsFor(g).includes(P) ? `<td data-p="${P}">${tagHtml(effS(okState(g.id, P).s))}</td>` : `<td class="na"><span class="note">niet in het plan</span></td>`).join("")}<td data-p="teksten">${(() => { const t = tekstStand(g); return `<span class="tag ${t.s === "ok" ? "ok" : t.s === "chg" ? "warn" : "blue"}"><span class="d"></span>${t.ok}/${t.n} goedgekeurd</span>`; })()}</td><td class="num"><b>${cs.ok}/${cs.n}</b></td></tr>`; }).join("");
     const tot = S.films.reduce((a, g) => { const c = campStand(g); return [a[0] + c.ok, a[1] + c.n]; }, [0, 0]);
@@ -1713,9 +1746,10 @@ const COLS = {
   taal: [/^(taal|talen|lang|language)/i, /taal|lang/i],
   regio: [/^(markt|markten|land|landen|country|regio|geo)/i, /markt|land|country|regio|geo/i],
   doelgroep: [/^(doelgroep|target|audience|publiek)/i, /doelgroep|target|audience/i],
-  naam: [/^(ad ?set|adset|naam|name|naming|campagne ?naam|campaign ?name)/i, /ad ?set|naming/i]
+  naam: [/^(ad ?set|adset|naam|name|naming|campagne ?naam|campaign ?name)/i, /ad ?set|naming/i],
+  vis: [/^(visual|visuals|beeld|beelden|image|images|creative)\b/i, /visual|beeldcode/i]
 };
-const COLNAAM = {film: "Model", kanaal: "Kanaal", plaatsing: "Plaatsing", start: "Start", einde: "Einde", budget: "Budget", taal: "Taal", regio: "Markt", doelgroep: "Doelgroep", naam: "Naamgeving"};
+const COLNAAM = {film: "Model", kanaal: "Kanaal", plaatsing: "Plaatsing", start: "Start", einde: "Einde", budget: "Budget", taal: "Taal", regio: "Markt", doelgroep: "Doelgroep", naam: "Naamgeving", vis: "Visual"};
 const norm = x => String(x == null ? "" : x).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9+]+/g, " ").trim();
 function kolommen(head) {
   const map = {}, used = new Set();
@@ -1752,19 +1786,30 @@ function leesTabel(rows, tab) {
     const rij = {film: g("film"), kanaal: g("kanaal"), plaatsing: g("plaatsing"), start: datum(g("start")), einde: datum(g("einde")), budget: getal(g("budget")), talen: talenVan(g("taal")), vest: vestVan(g("regio")), doelgroep: String(g("doelgroep") || "").trim(), naam: String(g("naam") || "").trim()};
     const f = filmVan(rij.film), P = platVan(rij.kanaal, rij.plaatsing);
     if (!f || !P || P === "video") { onbekend.push({tab, film: String(rij.film || "").trim(), rij: r.filter(c => String(c ?? "").trim()).join(" · "), waarom: !f ? `model "${rij.film || "leeg"}" niet gevonden` : P === "video" ? "video: dit template maakt statics" : `kanaal "${[rij.kanaal, rij.plaatsing].filter(Boolean).join(" ") || "leeg"}" niet herkend`}); continue; }
+    const vs = String(g("vis") || "").trim(); rij.vis = vs ? vs.split(/[,;]/).flatMap(x => x.split("+")).map(x => x.trim().toUpperCase()).filter(Boolean) : []; rij.samen = /\+/.test(vs);
     regels.push({...rij, fid: f.id, P});
   }
   return {tab, map, kop: rows[hi], regels, onbekend};
 }
+function leesVisuals(tabs) { // tabblad Visuals: Code, Model, Soort, Bestand
+  const P = mp(); let n = 0;
+  for (const [, rows] of tabs) { const hi = rows.findIndex(r => (r || []).some(c => /^code$/i.test(String(c).trim()))); if (hi < 0 || hi > 10) continue;
+    const h = rows[hi].map(c => String(c).trim().toLowerCase()), ix = k => h.findIndex(x => x.startsWith(k));
+    for (const r of rows.slice(hi + 1)) { const code = String(r[ix("code")] || "").trim().toUpperCase(); if (!/^[A-Z0-9]{2,6}-\d{1,3}$/.test(code)) continue;
+      const v = P.vis.find(x => x.code === code), naam = String(r[ix("bestand")] || "").split("/").pop();
+      const d = {code, model: String(r[ix("model")] || "").trim(), soort: String(r[ix("soort")] || "Sfeerbeeld").trim(), naam};
+      if (v) Object.assign(v, {model: d.model || v.model, soort: d.soort || v.soort, naam: naam || v.naam}); else P.vis.push({...d, src: ""}); n++; } }
+  return n; }
 function verwerkPlan(tabs, bron) {
-  S.planRaw = tabs;
+  S.planRaw = tabs; leesVisuals(tabs);
   const delen = tabs.map(([n, rows]) => leesTabel(rows, n));
   const regels = delen.flatMap(d => d.regels), onbekend = delen.flatMap(d => d.onbekend);
   const best = delen.find(d => d.regels.length) || delen[0] || {map: {}, kop: []};
   const films = {};
   for (const r of regels) {
     const x = films[r.fid] = films[r.fid] || {plats: {}, talen: new Set(), vest: new Set(), budget: 0, start: null, einde: null, doel: new Set(), naam: ""};
-    const p = x.plats[r.P] = x.plats[r.P] || {budget: 0, start: null, einde: null, naam: "", doel: new Set()};
+    const p = x.plats[r.P] = x.plats[r.P] || {budget: 0, start: null, einde: null, naam: "", doel: new Set(), vis: [], samen: false};
+    (r.vis || []).forEach(c => { if (!p.vis.includes(c)) p.vis.push(c); }); if (r.samen) p.samen = true;
     p.budget += r.budget; x.budget += r.budget;
     for (const [o, k] of [[p, "start"], [x, "start"]]) if (r.start && (!o[k] || r.start < o[k])) o[k] = r.start;
     for (const [o, k] of [[p, "einde"], [x, "einde"]]) if (r.einde && (!o[k] || r.einde > o[k])) o[k] = r.einde;
@@ -1777,9 +1822,26 @@ function verwerkPlan(tabs, bron) {
   S.planIn = {bron, t: Date.now(), rijen: regels.length + onbekend.length, map: best.map, kop: best.kop || [], tabs: delen.map(d => d.tab), films: out, onbekend, toegepast: false};
   save(); renderPlan();
 }
+function visBestand(naam, dataUrl) { // koppelt een beeldbestand aan een code: op code in de naam, of op de bestandsnaam uit het tabblad Visuals
+  const P = mp(), b = naam.split("/").pop(), m = b.toUpperCase().match(/^([A-Z0-9]{2,6}-\d{1,3})/);
+  const v = (m && P.vis.find(x => x.code === m[1])) || P.vis.find(x => x.naam && x.naam.toLowerCase() === b.toLowerCase());
+  if (!v) return null; VFULL[v.code] = dataUrl; delete VISEL[v.code];
+  return new Promise(res => { const im = new Image(); im.onload = () => { const k = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); v.src = c.toDataURL("image/jpeg", .8); v.w = im.width; v.h = im.height; res(v.code); }; im.onerror = () => res(null); im.src = dataUrl; }); }
+async function leesZip(file) {
+  if (!window.JSZip) throw new Error("De ZIP-lezer is niet geladen.");
+  const z = await JSZip.loadAsync(file), xl = Object.values(z.files).find(f => !f.dir && /\.(xlsx|xls)$/i.test(f.name) && !/\/\._|^__MACOSX/.test(f.name));
+  if (!xl) throw new Error("Geen Excel-bestand in de ZIP.");
+  const wb = XLSX.read(await xl.async("arraybuffer"), {type: "array"}), tabs = wb.SheetNames.map(n => [n, XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: ""})]);
+  leesVisuals(tabs); let n = 0;
+  for (const f of Object.values(z.files)) { if (f.dir || !/\.(jpe?g|png|webp)$/i.test(f.name) || /__MACOSX/.test(f.name)) continue;
+    const ext = f.name.split(".").pop().toLowerCase(), url = `data:image/${ext === "jpg" ? "jpeg" : ext};base64,` + await f.async("base64"); if (await visBestand(f.name, url)) n++; }
+  verwerkPlan(tabs, `${file.name} · ${n} ${n === 1 ? "beeld" : "beelden"}`); toast(`${file.name} ingeladen met ${n} ${n === 1 ? "beeld" : "beelden"}.`);
+}
 async function leesBestand(file) {
   try {
     let tabs;
+    if (/\.zip$/i.test(file.name)) { await leesZip(file); return; }
     if (/\.(xlsx|xls)$/i.test(file.name)) { if (!window.XLSX) throw new Error("De Excel-lezer is niet geladen."); const wb = XLSX.read(await file.arrayBuffer(), {type: "array"}); tabs = wb.SheetNames.map(n => [n, XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: ""})]); }
     else { const t = await file.text(), sep = (t.split("\n")[0].match(/;/g) || []).length > (t.split("\n")[0].match(/,/g) || []).length ? ";" : ","; tabs = [[file.name, t.split(/\r?\n/).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, "")))]]; }
     verwerkPlan(tabs, file.name);
@@ -1804,6 +1866,9 @@ const VB_PLAN = [
   ["Ultimate C380", "Meta", "Feed", "2027-01-10", "2027-02-10", 3000, "NL", "Nederland", "Recreatief 50+", "GAZ_ULT_META_FEED"],
   ["Ultimate C380", "Meta", "Stories", "2027-01-10", "2027-02-10", 2000, "NL", "Nederland", "Recreatief 50+", "GAZ_ULT_META_STORY"]
 ];
+function planVis(p) { if (!p.vis || !p.vis.length) return `<span class="note">packshot van het model</span>`; const V = mp().vis;
+  return `<span class="mpvc">${p.vis.map(c => { const v = V.find(x => x.code === c); return v && v.src ? `<img src="${esc(v.src)}" alt="${esc(c)}" title="${esc(c)}">` : `<span class="tag warn" title="Beeld ontbreekt">${esc(c)}</span>`; }).join("")}<b>${esc(p.vis.join(p.samen ? "+" : ", "))}</b></span>`; }
+function planOntbreekt(P) { const V = mp().vis; return [...new Set(Object.values(P.films).flatMap(x => Object.values(x.plats).flatMap(p => p.vis || [])))].filter(c => { const v = V.find(y => y.code === c); return !v || !v.src; }); }
 function renderPlan() {
   renderLib();
   if (S.mpModus === "maak" && $("#mpBuild").hidden) mpModus("maak");
@@ -1817,12 +1882,13 @@ function renderPlan() {
   o.innerHTML = `<div class="card okbar"><div style="flex:1;min-width:240px"><div class="over">${esc(P.bron)}</div><h3>${P.rijen} rijen gelezen · ${ids.length} ${ids.length === 1 ? "model" : "modellen"} · ${nKan} ${nKan === 1 ? "plaatsing" : "plaatsingen"}${nieuwL.length ? ` · ${nieuwL.length} ${nieuwL.length === 1 ? "nieuw model" : "nieuwe modellen"}` : ""}${restL.length ? ` · ${restL.length} niet herkend` : ""}</h3>
       <div class="note">Herkende kolommen in ${P.tabs.length} ${P.tabs.length === 1 ? "tabblad" : "tabbladen"}:</div><div class="colmap">${mapHtml}</div></div>
       <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><button class="btn" id="planApply"${P.toegepast ? " disabled" : ""}>${P.toegepast ? "Toegepast op de campagnes" : "Toepassen op de campagnes"}</button></div></div>` +
+    (() => { const mis = planOntbreekt(P); return mis.length ? `<div class="card" id="visMis" style="margin-bottom:16px"><div class="toolbar"><div><h3>${mis.length} ${mis.length === 1 ? "beeld ontbreekt" : "beelden ontbreken"}</h3><div class="note">Het plan verwijst naar ${esc(mis.join(", "))}, maar die beelden zijn niet meegekomen. Sleep ze hierheen. De tool koppelt ze op de code in de bestandsnaam, of op de bestandsnaam uit het tabblad Visuals. Een ZIP uit "Mediaplan maken" bevat ze altijd.</div></div><button class="btn sm" id="visMisK">Beelden kiezen</button><input type="file" id="visMisF" accept="image/*" multiple hidden></div></div>` : ""; })() +
     ids.map(id => { const f = S.films.find(x => x.id === id), x = P.films[id];
       const src = uploaded[f.id] || IMGS[f.id] || f.src, eigen = !!uploaded[f.id];
       return `<div class="card pfilm" data-ka="${esc(f.id)}"><div class="ph"><h3>${esc(f.naam)}</h3><span class="note">${esc(x.vest.map(v => LOCNAAM[v]).join(" en "))}</span></div>
         <div class="ka">${src ? `<img src="${src}" alt="Packshot ${esc(f.naam)}" style="object-fit:contain;background:${f.bg === "khaki" ? KHAKI : MINT}">` : `<div class="kaleeg">Geen beeld</div>`}<div class="kat">${src ? `<span class="tag ok"><span class="d"></span>Packshot aanwezig</span><small>${eigen ? "Ingeladen in de tool" : "Gevonden in de map"} · Gazelle › Packshots › ${esc(f.naam)}</small>` : `<span class="tag warn"><span class="d"></span>Packshot ontbreekt</span><small>Sleep het beeld hierheen, of zet het in de map Gazelle › Packshots › ${esc(f.naam)}</small>`}</div><button class="btn sm ${src ? "ghost" : ""}" data-kaup="${esc(f.id)}">${src ? "Vervangen" : "Packshot inladen"}</button></div>
         <div class="kv"><span>Looptijd <b>${d(x.start)} tot ${d(x.einde)}</b></span><span>Budget <b>${eur(x.budget)}</b></span><span>Talen <b>${x.talen.join(" en ") || "niet vermeld"}</b></span><span>Markten <b>${x.vest.map(v => LOCNAAM[v]).join(", ") || "niet vermeld"}</b></span><span>Doelgroep <b>${esc(x.doel.join(", ") || "niet vermeld")}</b></span></div>
-        <div class="scroll"><table class="plan"><thead><tr><th>Platform</th><th>Formaten</th><th>Looptijd</th><th class="num">Budget</th><th class="num">Aandeel</th><th>Campagnenaam</th></tr></thead><tbody>${Object.entries(x.plats).map(([pk, p]) => `<tr><td><b>${PLAT[pk].naam}</b></td><td>${PLAT[pk].fks.join(", ")}</td><td>${d(p.start)} tot ${d(p.einde)}</td><td class="num">${eur(p.budget)}</td><td class="num">${x.budget ? Math.round(p.budget / x.budget * 100) : 0}%</td><td><code>${esc(p.naam || "niet vermeld")}</code></td></tr>`).join("")}</tbody></table></div></div>`; }).join("") +
+        <div class="scroll"><table class="plan"><thead><tr><th>Platform</th><th>Formaten</th><th>Looptijd</th><th class="num">Budget</th><th class="num">Aandeel</th><th>Beelden</th><th>Campagnenaam</th></tr></thead><tbody>${Object.entries(x.plats).map(([pk, p]) => `<tr><td><b>${PLAT[pk].naam}</b></td><td>${PLAT[pk].fks.join(", ")}</td><td>${d(p.start)} tot ${d(p.einde)}</td><td class="num">${eur(p.budget)}</td><td class="num">${x.budget ? Math.round(p.budget / x.budget * 100) : 0}%</td><td>${planVis(p)}</td><td><code>${esc(p.naam || "niet vermeld")}</code></td></tr>`).join("")}</tbody></table></div></div>`; }).join("") +
     (nieuwL.length ? `<div class="card" style="margin-bottom:16px"><div class="ph"><h3>Nieuw in het mediaplan</h3><span class="tag warn"><span class="d"></span>${nieuwL.length} ${nieuwL.length === 1 ? "model" : "modellen"} zonder campagne</span></div><p class="note" style="margin-top:0">Deze modellen staan in het plan maar nog niet in de tool. Sleep de packshot erop: de tool maakt de campagne aan en leest het plan opnieuw.</p>${nieuwL.map(n => `<div class="ka nw" data-nieuw="${esc(n)}"><div class="kaleeg">Geen beeld</div><div class="kat"><b>${esc(n)}</b><small>Sleep de packshot hierheen, of zet ze in de map Gazelle › Packshots › ${esc(n)}</small></div><button class="btn sm" data-nwup="${esc(n)}">Packshot inladen</button></div>`).join("")}</div>` : "") +
     (restL.length ? `<div class="card"><div class="ph"><h3>Niet herkend</h3></div><p class="note" style="margin-top:0">Deze rijen gebruikt de tool niet. Video en kanalen zonder template horen hier thuis: die maakt het team apart.</p><div class="scroll"><table class="plan"><thead><tr><th>Rij</th><th>Waarom</th></tr></thead><tbody>${restL.map(u => `<tr><td>${esc(u.rij)}</td><td>${esc(u.waarom)}</td></tr>`).join("")}</tbody></table></div></div>` : "");
   const kaFile = (cb) => { const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.onchange = () => i.files[0] && cb(i.files[0]); i.click(); };
@@ -1838,13 +1904,20 @@ function renderPlan() {
     if (gekend) { nieuwModel(n); save(); verwerkPlan(S.planRaw, P.bron); renderCamps(); okBadge(); toast(`${n} aangemaakt met de packshot uit de map.`); }
     else kaFile(f => nieuweFilm(n, f));
   }));
+  const dropOp2 = (el, cb) => { el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("over"); }); el.addEventListener("dragleave", () => el.classList.remove("over")); el.addEventListener("drop", e => { e.preventDefault(); el.classList.remove("over"); cb([...e.dataTransfer.files].filter(f => /^image\//.test(f.type))); }); };
   const dropOp = (el, cb) => { el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("over"); }); el.addEventListener("dragleave", () => el.classList.remove("over")); el.addEventListener("drop", e => { e.preventDefault(); el.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f && /^image\//.test(f.type)) cb(f); }); };
   o.querySelectorAll("[data-ka]").forEach(el => dropOp(el, f => zetKa(el.dataset.ka, f)));
   o.querySelectorAll("[data-nieuw]").forEach(el => dropOp(el, f => nieuweFilm(el.dataset.nieuw, f)));
+  const vk = $("#visMisK"); if (vk) { const fi = $("#visMisF"), neem = async files => { let n = 0; for (const f of files) { const url = await new Promise(r => { const rd = new FileReader(); rd.onload = () => r(rd.result); rd.readAsDataURL(f); }); if (await visBestand(f.name, url)) n++; }
+      save(); renderPlan(); toast(n ? `${n} ${n === 1 ? "beeld" : "beelden"} gekoppeld.` : "Geen beeld herkend. Zet de code vooraan in de bestandsnaam, bv. ECL-03_sfeer.jpg."); };
+    vk.addEventListener("click", () => fi.click()); fi.addEventListener("change", () => neem([...fi.files])); dropOp2($("#visMis"), neem); }
   const ap = $("#planApply"); if (ap) ap.addEventListener("click", () => {
-    for (const [id, x] of Object.entries(P.films)) { const f = S.films.find(z => z.id === id); if (!f) continue; if (x.vest.length) f.dcoLoc = x.vest; if (x.talen.length) f.dcoLangs = x.talen; }
+    for (const [id, x] of Object.entries(P.films)) { const f = S.films.find(z => z.id === id); if (!f) continue; if (x.vest.length) f.dcoLoc = x.vest; if (x.talen.length) f.dcoLangs = x.talen;
+      const codes = [...new Set(Object.values(x.plats).flatMap(p => p.vis || []))], V = mp().vis;
+      const opts = codes.map(c => { const v = V.find(y => y.code === c); if (!v || !v.src) return null; const bn = u => String(u || "").split("/").pop(); if (v.src === IMGS[f.id] || (v.soort === "Packshot" && bn(IMGS[f.id]) && v.naam === bn(IMGS[f.id]))) return "pack"; if (v.src === FOTOS[f.id] || (bn(FOTOS[f.id]) && v.naam === bn(FOTOS[f.id]))) return "foto"; return "vis:" + c; }).filter(Boolean);
+      if (opts.length) { f.dcoImg = [...new Set(opts)]; f.beeld = f.dcoImg[0]; } }
     P.toegepast = true; save(); renderPlan(); renderCamps(); okBadge();
-    toast("Toegepast: plaatsingen, talen, markten en campagnenamen volgen nu het mediaplan.");
+    toast("Toegepast: plaatsingen, talen, markten, beelden en campagnenamen volgen nu het mediaplan.");
   });
 }
 const platsFor = f => { const P = S.planIn; return P && P.toegepast && P.films[f.id] ? PK.filter(k => P.films[f.id].plats[k]) : PK; };
@@ -1936,7 +2009,7 @@ const mp = () => { const P = S.mp || (S.mp = MP0());
   return P; };
 const mpVisStr = r => (r.vis || []).join(r.samen ? "+" : ", ");
 function mpThumb(file, cb) { const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement("canvas");
-  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL("image/jpeg", .8), im.width, im.height); }; im.src = rd.result; }; rd.readAsDataURL(file); }
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL("image/jpeg", .8), im.width, im.height, rd.result); }; im.src = rd.result; }; rd.readAsDataURL(file); }
 const mpNaam = r => ["GAZ", mpCode(r.model).split(" ")[0].slice(0, 4), mpCode(r.kanaal).slice(0, 6), mpCode(r.pl).replace(/ +/g, "").slice(0, 6), (FASES[r.fase] || {naam: ""}).naam.slice(0, 3).toUpperCase()].join("_");
 function mpVerw(r, P) { const F = FASES[r.fase], spec = (MPK[r.kanaal] || {})[r.pl] || {}, x = (P.bench[r.fase] || {})[spec.bk || r.kanaal];
   return F && x ? {n: F.f(+r.budget || 0, x), res: F.res, rate: x, rn: F.r} : null; }
@@ -1956,7 +2029,9 @@ function mpAoa(P) { // zelfde kolommen als een aangeleverd mediaplan, zodat de t
   const cols = ["Model", "Kanaal", "Plaatsing", "Start", "Einde", "Budget (EUR)", "Taal", "Markt", "Doelgroep", "Campagnenaam", "Visual", "Fase", "Formaten", "Verwacht resultaat", "Template", "Primaire tekst", "Kop", "Lange kop", "Beschrijving"];
   return [[`Mediaplan Koninklijke Gazelle · ${P.naam}`], [], cols, ...P.rijen.map(r => { const v = mpVerw(r, P), sp = MPK[r.kanaal][r.pl];
     return [r.model, r.kanaal, r.pl, r.start, r.einde, +r.budget || 0, P.talen.join("/"), P.markten.join(", "), r.dg, mpNaam(r), mpVisStr(r), FASES[r.fase].naam, sp.fk, v ? `${Math.round(v.n)} ${v.res}` : "", sp.tpl ? "Ja" : "Nee, apart door het team", r.copy.prim || "", r.copy.kop || "", r.copy.lkop || "", r.copy.besch || ""]; })]; }
-async function mpExcel(P) {
+const visPad = v => `Beelden/${v.code}_${(v.naam || "beeld").replace(/^[A-Z0-9]{2,6}-\d{1,3}_/i, "").replace(/[^A-Za-z0-9._-]+/g, "-")}`;
+async function visBlob(v) { const src = VFULL[v.code] || v.src; if (!src) return null; try { return await (await fetch(src)).blob(); } catch (e) { return null; } }
+async function mpExcel(P, metBeelden) {
   if (!window.XLSX) { toast("De Excel-schrijver is niet geladen."); return; }
   const wb = XLSX.utils.book_new(), plan = XLSX.utils.aoa_to_sheet(mpAoa(P));
   plan["!cols"] = [18, 10, 16, 12, 12, 12, 8, 18, 22, 26, 20, 12, 16, 20, 14, 40, 30, 40, 40].map(w => ({wch: w}));
@@ -1965,9 +2040,17 @@ async function mpExcel(P) {
   const bs = XLSX.utils.aoa_to_sheet(br); bs["!cols"] = [{wch: 22}, {wch: 50}];
   const bm = [["Benchmarks per fase x platform, zelfde opbouw als de iO-benchmarktemplate"], []];
   Object.entries(FASES).forEach(([k, F]) => { bm.push([F.naam.toUpperCase()], ["Platform", `${F.r} (EUR)`]); Object.entries(P.bench[k] || {}).forEach(([pl, x]) => bm.push([pl, x])); bm.push([]); });
-  const vs = XLSX.utils.aoa_to_sheet([["Visuals: komma = aparte varianten, plusteken = samen in één ad"], [], ["Code", "Model", "Soort", "Bestand"], ...P.vis.map(v => [v.code, v.model, v.soort, v.naam])]); vs["!cols"] = [{wch: 10}, {wch: 18}, {wch: 14}, {wch: 40}];
+  const vs = XLSX.utils.aoa_to_sheet([["Visuals: komma = aparte varianten, plusteken = samen in één ad"], [], ["Code", "Model", "Soort", "Bestand"], ...P.vis.map(v => [v.code, v.model, v.soort, metBeelden ? visPad(v) : v.naam])]);
+  if (metBeelden) P.vis.forEach((v, i) => { const a = XLSX.utils.encode_cell({r: 3 + i, c: 3}); if (vs[a]) vs[a].l = {Target: visPad(v)}; }); vs["!cols"] = [{wch: 10}, {wch: 18}, {wch: 14}, {wch: 40}];
   XLSX.utils.book_append_sheet(wb, bs, "Briefing"); XLSX.utils.book_append_sheet(wb, plan, "Mediaplan"); XLSX.utils.book_append_sheet(wb, vs, "Visuals"); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bm), "Benchmarks");
-  await saveFile(`Mediaplan_Gazelle_${P.naam.replace(/[^A-Za-z0-9]+/g, "-")}.xlsx`, new Blob([XLSX.write(wb, {bookType: "xlsx", type: "array"})]));
+  const nm = `Mediaplan_Gazelle_${P.naam.replace(/[^A-Za-z0-9]+/g, "-")}`, xb = XLSX.write(wb, {bookType: "xlsx", type: "array"});
+  if (!metBeelden) { await saveFile(nm + ".xlsx", new Blob([xb])); return; }
+  if (!window.JSZip) { toast("ZIP-bibliotheek niet geladen."); return; }
+  const z = new JSZip(); z.file(nm + ".xlsx", xb); let n = 0, mis = [];
+  const gebruikt = new Set(P.rijen.flatMap(r => r.vis || []));
+  for (const v of P.vis.filter(x => gebruikt.has(x.code))) { const b = await visBlob(v); if (b) { z.file(visPad(v), b); n++; } else mis.push(v.code); }
+  await saveFile(nm + ".zip", await z.generateAsync({type: "blob"}));
+  toast(mis.length ? `ZIP gemaakt met ${n} beelden. Ontbreekt: ${mis.join(", ")}.` : `ZIP gemaakt: het plan en ${n} beelden, klaar om door te sturen.`);
 }
 function mpBench(rows) { // leest het tabblad Benchmarks van de iO-template
   const P = mp(), map = {AWARENESS: "aw", TRAFFIC: "tr", "VIDEO VIEWS": "vv", ENGAGEMENT: "en", CONVERSION: "cv", CONVERSIE: "cv", "LEAD GEN": "ld"}; let sec = null, n = 0;
@@ -2021,7 +2104,7 @@ function renderMp() {
     <div class="mphead"><span></span><span>Model</span><span>Kanaal</span><span>Plaatsing</span><span>Fase</span><span>Start</span><span>Einde</span><span>Budget</span><span>Verwacht</span><span></span></div>
     <div class="mprows">${P.rijen.map(row).join("")}</div></div>
   <div class="card mpcard"><div class="toolbar"><div><span class="over">Stap 4</span><h3>Overzicht</h3><div class="note">Verwachte resultaten op basis van de benchmarks. Dit zijn de voorbeeldwaarden uit de iO-template tot je jullie eigen benchmarks inlaadt.</div></div>
-      <div class="exbtns"><button class="btn sm line" id="mpXls">Exporteren naar Excel</button><button class="btn sm" id="mpGo"${w.some(x => /geen model|geen budget|einddatum/.test(x)) ? " disabled" : ""}>Gebruiken in de tool</button></div></div>
+      <div class="exbtns"><button class="btn sm ghost" id="mpXls">Alleen Excel</button><button class="btn sm line" id="mpZip">Excel met beelden (.zip)</button><button class="btn sm" id="mpGo"${w.some(x => /geen model|geen budget|einddatum/.test(x)) ? " disabled" : ""}>Gebruiken in de tool</button></div></div>
     <div class="mpkpi"><div><span>Ingepland budget</span><b>${eur(tot)}</b><div class="rbar"><i style="width:${Math.min(100, P.mbudget ? tot / P.mbudget * 100 : 0)}%${tot > P.mbudget ? ";background:var(--bad)" : ""}"></i></div><small>van ${eur(+P.mbudget || 0)} mediabudget</small></div>
       ${Object.entries(vs).map(([k, n]) => `<div><span>Verwacht, ${k}</span><b>${nl(n)}</b></div>`).join("")}<div><span>Assets uit templates</span><b>${nAssets}</b><small>formaten × talen × markten × beelden</small></div></div>
     ${w.length ? `<ul class="mpwarn">${w.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="note mpok">Alles klopt. Je kan het plan gebruiken of exporteren.</p>`}
@@ -2047,8 +2130,9 @@ document.addEventListener("click", e => {
   else if (e.target.closest("[data-vdel]")) { const v = P.vis[+e.target.closest("[data-vdel]").dataset.vdel]; P.vis = P.vis.filter(x => x !== v); P.rijen.forEach(x => x.vis = (x.vis || []).filter(c => c !== v.code)); }
   else if (e.target.closest("#mpBT")) P.bOpen = !P.bOpen;
   else if (e.target.closest("#mpBL")) { $("#mpBF").click(); return; }
-  else if (e.target.closest("#mpXls")) { mpExcel(P); return; }
-  else if (e.target.closest("#mpGo")) { verwerkPlan([["Mediaplan", mpAoa(P)]], `Gemaakt in de tool · ${P.naam}`); mpModus("in"); save(); toast("Mediaplan ingeladen. Controleer en pas toe op de campagnes."); return; }
+  else if (e.target.closest("#mpXls")) { mpExcel(P, false); return; }
+  else if (e.target.closest("#mpZip")) { mpExcel(P, true); return; }
+  else if (e.target.closest("#mpGo")) { verwerkPlan([["Mediaplan", mpAoa(P)], ["Visuals", [["Code", "Model", "Soort", "Bestand"], ...P.vis.map(v => [v.code, v.model, v.soort, v.naam])]]], `Gemaakt in de tool · ${P.naam}`); mpModus("in"); save(); toast("Mediaplan ingeladen. Controleer en pas toe op de campagnes."); return; }
   else return;
   save(); renderMp();
 });
@@ -2062,7 +2146,7 @@ document.addEventListener("change", async e => {
 });
 document.addEventListener("input", e => mpInput(e, false));
 function mpVisAdd(files) { const P = mp(), m = (P.rijen[0] || {}).model || film().naam; let n = 0; files = files.filter(f => /^image\//.test(f.type)); if (!files.length) return;
-  files.forEach(f => mpThumb(f, (src, w, h) => { P.vis.push({code: mpVisCode(P, m), model: m, soort: /pack|wit|white/i.test(f.name) ? "Packshot" : "Sfeerbeeld", src, naam: f.name, w, h});
+  files.forEach(f => mpThumb(f, (src, w, h, full) => { const code = mpVisCode(P, m); if (full) VFULL[code] = full; P.vis.push({code, model: m, soort: /pack|wit|white/i.test(f.name) ? "Packshot" : "Sfeerbeeld", src, naam: f.name, w, h});
     if (++n === files.length) { try { save(); } catch (x) { toast("Te veel beelden om in deze browser te bewaren."); } renderMp(); toast(`${n} ${n === 1 ? "beeld" : "beelden"} toegevoegd. Kies het model en de soort per beeld.`); } })); }
 document.addEventListener("dragover", e => { const d = e.target.closest && e.target.closest("#mpVDrop"); if (d) { e.preventDefault(); d.classList.add("over"); } });
 document.addEventListener("dragleave", e => { const d = e.target.closest && e.target.closest("#mpVDrop"); if (d) d.classList.remove("over"); });
@@ -2141,9 +2225,9 @@ const LEARN = [
 const sterk = l => l.n >= 3 && l.n / l.van >= .6;
 /* mini-ads: elk canvas met data-pv tekent zichzelf; hover toont de ad groot */
 const PV = {}; let pvN = 0;
-function pv(f, o, fk = "4:5", opt = {}, cap = "") { const id = "pv" + (++pvN); PV[id] = {v: {...f, kopEigen: {NL: "", FR: ""}, ...o}, fk, opt, cap}; return id; }
+function pv(f, o, fk = "4:5", opt = {}, cap = "", L = "NL") { const id = "pv" + (++pvN); PV[id] = {v: {...f, kopEigen: {NL: "", FR: ""}, ...o}, fk, opt, cap, L}; return id; }
 function pvThumb(id, w, lab) { const F = FMT[PV[id].fk], h = Math.round(w * F.h / F.w); return `<figure class="pvt" data-pv="${id}"><canvas data-pvc="${id}" style="width:${w}px;height:${h}px"></canvas>${lab ? `<figcaption>${lab}</figcaption>` : ""}</figure>`; }
-function pvDraw(root) { root.querySelectorAll("canvas[data-pvc]").forEach(cv => { const P = PV[cv.dataset.pvc]; if (!P) return; drawAd(cv, P.fk, P.v, "NL", (parseFloat(cv.style.width) / FMT[P.fk].w) * Math.min(2, window.devicePixelRatio || 1), P.opt); }); }
+function pvDraw(root) { root.querySelectorAll("canvas[data-pvc]").forEach(cv => { const P = PV[cv.dataset.pvc]; if (!P) return; drawAd(cv, P.fk, P.v, P.L || "NL", (parseFloat(cv.style.width) / FMT[P.fk].w) * Math.min(2, window.devicePixelRatio || 1), P.opt); }); }
 (() => {
   const pop = document.createElement("div"); pop.id = "adPop"; pop.innerHTML = "<canvas></canvas><small></small>"; document.body.appendChild(pop);
   let on = null;
@@ -2153,7 +2237,7 @@ function pvDraw(root) { root.querySelectorAll("canvas[data-pvc]").forEach(cv => 
     if (!t || !PV[t.dataset.pv]) { pop.classList.remove("on"); return; }
     const P = PV[t.dataset.pv], cv = pop.querySelector("canvas"), w = P.fk === "9:16" ? 250 : P.fk === "1.91:1" ? 420 : 330;
     cv.style.width = w + "px"; cv.style.height = Math.round(w * FMT[P.fk].h / FMT[P.fk].w) + "px";
-    drawAd(cv, P.fk, P.v, "NL", w / FMT[P.fk].w * Math.min(2, window.devicePixelRatio || 1), P.opt);
+    drawAd(cv, P.fk, P.v, P.L || "NL", w / FMT[P.fk].w * Math.min(2, window.devicePixelRatio || 1), P.opt);
     pop.querySelector("small").textContent = P.cap || `${P.v.naam} · ${P.fk}`; pop.classList.add("on"); plaats(e); });
   document.addEventListener("mousemove", e => { if (on) plaats(e); });
 })();
