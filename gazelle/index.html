@@ -691,6 +691,19 @@ body.klant .ioonly{display:none!important}
 .urentk>div{display:grid;grid-template-columns:70px 170px minmax(0,1fr) 80px 110px 70px 90px;gap:12px;align-items:center;font-size:12px;color:var(--muted)}
 .urentk b{color:var(--ink);font-weight:600}.urentk .num{text-align:right}
 </style>
+<style>
+.fgh{margin:18px 0 8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.fglist{display:flex;flex-direction:column;gap:8px}
+.fgrow{display:grid;grid-template-columns:130px minmax(0,1fr) 220px auto;gap:20px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.fgrow.uit{opacity:.7}.fgrow b{display:block;font-size:14px}.fgrow small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.fgbron{color:var(--accent)!important}.fgprev{display:flex;justify-content:center}.fgprev figcaption{display:none}
+.fgleeg{border:1px dashed var(--line2);border-radius:8px}.fgrow .seg{margin:0;min-width:280px}
+.fgmelding{margin:8px 0 0;color:var(--warn)}
+</style>
+<style>
+.navsep{width:1px;align-self:stretch;margin:8px 4px;background:var(--line2)}
+.fgfig{display:block;margin-top:6px;font:500 11px ui-monospace,Menlo,monospace;color:var(--soft)}
+</style>
 </head>
 <body>
 <div class="app">
@@ -699,12 +712,13 @@ body.klant .ioonly{display:none!important}
     <nav class="nav" role="tablist" aria-label="Onderdelen">
       <button role="tab" data-t="plan" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M4 16V9M8.7 16V5M13.3 16v-5M18 16V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Mediaplan</span></button>
       <button role="tab" data-t="studio" aria-selected="true"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M11 6h3.5a1.5 1.5 0 011.5 1.5V9M9 14H5.5A1.5 1.5 0 014 12.5V11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Assets</span></button>
-      <button role="tab" data-t="ok" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.7"/><path d="M6.8 10.2l2.2 2.2 4.3-4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Goedkeuren</span><em id="n-ok" hidden></em></button>
       <button role="tab" data-t="dco" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="8" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="11" y="3" width="6" height="5" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="13" width="6" height="4" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="11" y="10" width="6" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg><span>DCO</span></button>
-      <button role="tab" data-t="merk" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8l2.1 4.3 4.7.7-3.4 3.3.8 4.7L10 13.6l-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Merk</span></button>
-      <button role="tab" data-t="fmt" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><rect x="2.5" y="5" width="9" height="11" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="3" width="4.5" height="8" rx="1" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="4.5" height="4" rx="1" stroke="currentColor" stroke-width="1.7"/></svg><span>Formaten</span></button>
+      <button role="tab" data-t="ok" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.7"/><path d="M6.8 10.2l2.2 2.2 4.3-4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Goedkeuren</span><em id="n-ok" hidden></em></button>
       <button role="tab" data-t="res" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M3 15l4.5-5 3.5 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 6h4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Resultaten</button>
       <button role="tab" data-t="sug" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3a5 5 0 0 0-3 9v2h6v-2a5 5 0 0 0-3-9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Suggesties</button>
+      <span class="navsep ioonly" aria-hidden="true"></span>
+      <button role="tab" data-t="merk" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8l2.1 4.3 4.7.7-3.4 3.3.8 4.7L10 13.6l-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Merk</span></button>
+      <button role="tab" data-t="fmt" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><rect x="2.5" y="5" width="9" height="11" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="3" width="4.5" height="8" rx="1" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="4.5" height="4" rx="1" stroke="currentColor" stroke-width="1.7"/></svg><span>Formaten</span></button>
       <button role="tab" data-t="uren" aria-selected="false" class="ioonly"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M10 6v4l2.5 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Agent hours</button>
       <button role="tab" data-t="audit" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.7"/><path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Audit</span></button>
     </nav>
@@ -723,7 +737,7 @@ body.klant .ioonly{display:none!important}
       <div class="kin-pillars">
         <div class="pillar" data-hl="dco" tabindex="0"><div class="pi"><svg viewBox="0 0 20 20" fill="none"><rect x="3" y="11" width="14" height="5" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M4 4h12M4 7.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div><div><b>Vast template, DCO-aanpasbaar</b><small>Kop, subregel en keurmerk zijn velden. Het ontwerp zelf ligt vast, dus elke variant blijft on-brand.</small></div></div>
         <div class="pillar" data-hl="logo" tabindex="0"><div class="pi"><svg viewBox="0 0 20 20" fill="none"><rect x="4" y="9" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M7 9V6.5a3 3 0 016 0V9" stroke="currentColor" stroke-width="1.7"/></svg></div><div><b>Logo op een vaste plaats</b><small id="pLogoTxt">Altijd onderaan in het midden, in navy, zoals in alle eigen Gazelle-ads. Vastgelegd in het merkprofiel.</small></div></div>
-        <div class="pillar" data-hl="lang" tabindex="0"><div class="pi"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h14M10 3c2.2 2 2.2 12 0 14M10 3c-2.2 2-2.2 12 0 14" stroke="currentColor" stroke-width="1.5"/></svg></div><div><b>Lokalisatie NL en FR</b><small>Eén invoer voor Nederland en België. Kop en subregel vertalen mee, het aantal winkels past zich aan per markt.</small></div></div>
+        <div class="pillar" data-hl="lang" tabindex="0"><div class="pi"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h14M10 3c2.2 2 2.2 12 0 14M10 3c-2.2 2-2.2 12 0 14" stroke="currentColor" stroke-width="1.5"/></svg></div><div><b>Talen en markten uit het mediaplan</b><small>Teksten per taal zoals de klant ze aanlevert. Het aantal winkels past zich aan per markt.</small></div></div>
       </div>
       <div id="fbBar"></div>
       <div class="studio-k">
@@ -883,6 +897,7 @@ body.klant .ioonly{display:none!important}
     </section>
 
     <section id="p-fmt" hidden>
+      <div class="card" id="fmtGen" style="margin-bottom:16px"></div>
       <div class="card"><div class="scroll"><table class="plan" id="fmtTable"></table></div><p class="note" style="margin-bottom:0">Alle drie gemeten op de eigen Gazelle-ads. Het template maakt statics: de korte video's die Gazelle draait, maakt het team apart.</p></div>
     </section>
 
@@ -993,6 +1008,21 @@ const FMT = {
   "1.91:1": {w:1200, h:628, naam:"Liggend 1.91:1", plaatsing:"Google Demand Gen", bestand:"1200x628", L:null}
 };
 const FOTO_Y = {"4:5":1000, "1:1":744, "9:16":1180};
+/* extra formaten die de agent afleidt uit de formaten die iO zelf opmaakt */
+const FMTX = {"2:3": {w:1080, h:1620, naam:"Staand 2:3", plaatsing:"Pinterest, Demand Gen staand", bestand:"1080x1620", extra:true},
+  "16:9": {w:1920, h:1080, naam:"Breed 16:9", plaatsing:"YouTube, display", bestand:"1920x1080", extra:true}};
+const FMTA = fk => FMT[fk] || FMTX[fk];
+const isGen = fk => !!(FMTX[fk] || (S && S.fmtBron && S.fmtBron[fk] === "gen"));
+function anker(fk) { const F = FMTA(fk), r = F.w / F.h; if (r > 1.3) return "1.91:1";
+  let ont = Object.keys(FMT).filter(k => FMT[k].L && k !== fk && !isGen(k)); if (!ont.length) return null;
+  if (fk !== "9:16" && ont.some(k => k !== "9:16")) ont = ont.filter(k => k !== "9:16"); // 9:16 houdt onderaan ruimte vrij voor de interface, geen goede bron voor andere formaten
+  return ont.sort((a, b) => Math.abs(FMT[a].w / FMT[a].h - r) - Math.abs(FMT[b].w / FMT[b].h - r))[0]; }
+function afgeleidL(fk) { const a = anker(fk); if (!a || a === "1.91:1") return null; const F = FMTA(fk), A = FMT[a], L = A.L, s = F.h / A.h;
+  let h1 = L.h1 * s, ly = L.logo[0] * s; if (fk === "9:16") { h1 = Math.max(h1, 290); ly = Math.min(ly, F.h - 384 - 60); } // veilige zones van Stories en Reels
+  const sub = h1 + (L.sub - L.h1), top = sub + 110, bot = Math.min(L.badge[1] * s, ly - 40);
+  const g = Math.min(Math.max(s, .8), 1.15), bw = L.bike[2] * g, gap = L.bike[1] + L.bike[3] - L.badge[1]; // fiets blijft op dezelfde plek t.o.v. keurmerk en logo
+  let bh = L.bike[3] * g, by = bot + gap - bh; if (by < top) { bh -= top - by; by = top; }
+  return {h1, sub, bike: [540 - bw / 2, by, bw, Math.max(200, bh)], badge: [L.badge[0], bot, L.badge[2], L.badge[3]], logo: [ly, L.logo[1]], fotoY: (FOTO_Y[a] || 900) * s}; }
 const FKEYS = Object.keys(FMT);
 
 /* ---------- startinhoud ---------- */
@@ -1093,10 +1123,11 @@ function tekst(c, R, top, lh) {
 function logo(c, x, y, w, kleur) { const k = w / 205; c.save(); c.translate(x, y); c.scale(k, k); c.translate(-20, -20); c.fillStyle = kleur; LOGO_P.forEach(p => c.fill(p)); c.restore(); }
 function cover(c, img, x, y, w, h) { const r = Math.max(w / img.naturalWidth, h / img.naturalHeight), dw = img.naturalWidth * r, dh = img.naturalHeight * r; c.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); }
 function drawAd(cv, fk, f, L, k, opt = {}) {
-  const F = FMT[fk], W = F.w, H = F.h, P = F.L;
+  const F = FMTA(fk), gen = isGen(fk), P = gen ? afgeleidL(fk) : F.L; let W = F.w, H = F.h;
   cv.width = Math.round(W * k); cv.height = Math.round(H * k);
   const c = cv.getContext("2d");
   c.setTransform(k, 0, 0, k, 0, 0);
+  if (!P && (W !== 1200 || H !== 628)) { c.fillStyle = bgKleur(f.bg); c.fillRect(0, 0, W, H); const s = Math.min(W / 1200, H / 628); c.setTransform(k * s, 0, 0, k * s, k * (W - 1200 * s) / 2, k * (H - 628 * s) / 2); W = 1200; H = 628; } // liggend: de 1.91-opbouw, geschaald en gecentreerd
   const vi = visVan(f.beeld), foto = vi ? (vi.v.soort !== "Packshot" && vi.img) : (f.beeld === "foto" && fotoVan(f)), ink = foto ? "#FFFFFF" : NAVY;
   c.fillStyle = bgKleur(f.bg); c.fillRect(0, 0, W, H);
   const t = textsFor(f, L), img = foto || (vi && vi.v.soort === "Packshot" && vi.img) || getImg(f), boxes = {};
@@ -1116,7 +1147,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   } else {
     let h1 = P.h1, sub0 = P.sub, ly = P.logo[0];
     if (foto) { // fotostijl: tekst onderaan boven het logo, nooit over een hoofd of gezicht
-      h1 = FOTO_Y[fk]; sub0 = h1 + 96; if (fk === "9:16") ly = 1450;
+      h1 = FOTO_Y[fk] || P.fotoY || H * .74; sub0 = h1 + 96; if (fk === "9:16") ly = Math.min(1450, ly);
       cover(c, foto, 0, 0, W, H); const g0 = h1 - 220, g = c.createLinearGradient(0, g0, 0, ly + 60); g.addColorStop(0, "rgba(0,20,50,0)"); g.addColorStop(1, "rgba(0,20,50,.62)"); c.fillStyle = g; c.fillRect(0, g0, W, H - g0);
     }
     if (opt.kopDy) { h1 += opt.kopDy; sub0 += opt.kopDy; }
@@ -1500,7 +1531,38 @@ document.addEventListener("click", async e => {
 function updLogoTxt() {}
 
 /* ---------- formaten ---------- */
+const FIGPL = {"4:5": "Feed", "9:16": "Story", "1:1": "Square", "1.91:1": "Landscape", "2:3": "Portrait", "16:9": "Wide"};
+const figNaam = (fk, voorstel) => `TPL / Gazelle / ${FIGPL[fk] || "Formaat"} ${fk}${voorstel ? " · gegenereerd" : ""}`; // zo vindt de agent het frame in Figma
+function renderFmtGen() {
+  const c = $("#fmtGen"); if (!c) return; const f = film(), klant = isKlant(); S.fmtBron = S.fmtBron || {}; S.fmtOk = S.fmtOk || {};
+  const rij = (fk, extra) => { const F = FMTA(fk), gen = isGen(fk), aan = !extra || S.fmtOk[fk] !== undefined, a = gen ? anker(fk) : null;
+    const tw = F.w > F.h ? 120 : Math.round(110 * F.w / F.h), id = pv(f, {}, fk, {}, `${f.naam} · ${fk}${gen ? " · gegenereerd" : ""}`);
+    const status = !gen ? `<span class="tag ok">Opgemaakt door iO</span>` : S.fmtOk[fk] === true ? `<span class="tag ok">Gegenereerd · goedgekeurd</span>` : `<span class="tag warn">Gegenereerd · nakijken</span>`;
+    const keuze = extra ? (aan ? "" : `<button class="btn sm line" data-fgen="${fk}">Genereren</button>`) : `<div class="seg two inl" role="group" aria-label="${fk}"><button data-fbron="${fk}|io" aria-pressed="${!gen}">Zelf opmaken</button><button data-fbron="${fk}|gen" aria-pressed="${gen}">Laten genereren</button></div>`;
+    const acties = gen && aan ? `${S.fmtOk[fk] === true ? "" : `<button class="btn sm" data-fok="${fk}">Goedkeuren</button>`}${extra ? `<button class="btn sm ghost" data-fweg="${fk}">Niet gebruiken</button>` : ""}` : "";
+    return `<div class="fgrow${aan ? "" : " uit"}"><div class="fgprev">${aan ? pvThumb(id, tw, "") : `<div class="fgleeg" style="width:${tw}px;height:${Math.round(tw * F.h / F.w)}px"></div>`}</div>
+      <div><b>${esc(F.naam)}</b><small>${F.w} × ${F.h} · ${esc(F.plaatsing)}</small><code class="fgfig" title="Naam van het component in Figma">${figNaam(fk, gen && S.fmtOk[fk] !== true)}</code>${gen && aan ? `<small class="fgbron">Afgeleid van ${a === "1.91:1" ? "de liggende template (1.91:1)" : `de ${a}-template`} door de Figma-agent</small>` : ""}</div>
+      <div class="fgst">${aan ? status : `<span class="tag">Nog niet gebruikt</span>`}</div><div class="pubctl">${klant ? "" : keuze + acties}</div></div>`; };
+  const open = Object.keys(FMTX).filter(k => S.fmtOk[k] === undefined).length, nakijk = [...Object.keys(FMT), ...Object.keys(FMTX)].filter(k => isGen(k) && (FMT[k] || S.fmtOk[k] !== undefined) && S.fmtOk[k] !== true).length;
+  c.innerHTML = `<div class="toolbar"><div><h3>Zelf opmaken of laten genereren</h3><div class="note">Per formaat kies je: iO maakt het zelf op in Figma, of de agent leidt het af van de formaten die iO wel opmaakte. Een gegenereerd formaat gaat eerst langs iO voor het naar Gazelle gaat.</div></div>
+    ${klant ? "" : `<div class="exbtns">${open ? `<button class="btn sm" id="fgAll">Ontbrekende formaten genereren (${open})</button>` : ""}</div>`}</div>
+    ${nakijk ? `<p class="note fgmelding">${nakijk} ${nakijk === 1 ? "gegenereerd formaat wacht" : "gegenereerde formaten wachten"} op een check van iO.</p>` : ""}
+    <h4 class="fgh">Basisformaten</h4><div class="fglist">${Object.keys(FMT).map(k => rij(k, false)).join("")}</div>
+    <h4 class="fgh">Extra formaten</h4><div class="fglist">${Object.keys(FMTX).map(k => rij(k, true)).join("")}</div>`;
+  pvDraw(c);
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest("#fmtGen")) return; S.fmtBron = S.fmtBron || {}; S.fmtOk = S.fmtOk || {}; const t0 = performance.now();
+  const b = e.target.closest("[data-fbron]"); if (b) { const [fk, v] = b.dataset.fbron.split("|"); if (v === "gen" && !anker(fk)) { toast("Laat minstens één ander formaat door iO opmaken."); return; }
+    S.fmtBron[fk] = v; if (v === "gen") { S.fmtOk[fk] = false; agentLog(AGENTS.figma, `${fk} afleiden uit ${anker(fk)}`, 4000 + performance.now() - t0); } else delete S.fmtOk[fk];
+    save(); renderAll(); renderFmtGen(); toast(v === "gen" ? `${fk} wordt gegenereerd uit ${anker(fk)}. Kijk het na en keur het goed.` : `${fk} maakt iO zelf op.`); return; }
+  const g = e.target.closest("[data-fgen]"); if (g) { S.fmtOk[g.dataset.fgen] = false; agentLog(AGENTS.figma, `${g.dataset.fgen} afleiden uit ${anker(g.dataset.fgen)}`, 4000); save(); renderFmtGen(); return; }
+  if (e.target.closest("#fgAll")) { const ks = Object.keys(FMTX).filter(k => S.fmtOk[k] === undefined); ks.forEach(k => { S.fmtOk[k] = false; agentLog(AGENTS.figma, `${k} afleiden uit ${anker(k)}`, 4000); }); save(); renderFmtGen(); toast(`${ks.length} formaten gegenereerd. Kijk ze na en keur ze goed.`); return; }
+  const o = e.target.closest("[data-fok]"); if (o) { S.fmtOk[o.dataset.fok] = true; save(); renderFmtGen(); toast(`${o.dataset.fok} goedgekeurd.`); return; }
+  const w = e.target.closest("[data-fweg]"); if (w) { delete S.fmtOk[w.dataset.fweg]; save(); renderFmtGen(); }
+});
 function renderFmt() {
+  renderFmtGen();
   const vrij = {"4:5": "binnen 64 px van de rand", "9:16": "kop vanaf 252 px, logo eindigt op 1.247 px: de onderste 670 px blijft vrij voor de interface", "1:1": "binnen 64 px van de rand", "1.91:1": "tekst links binnen 470 px, fiets rechts; Google kan de randen bijsnijden"};
   $("#fmtTable").innerHTML = `<thead><tr><th>Formaat</th><th>Pixels</th><th>Plaatsing</th><th>Vrij te houden</th><th>Kop · subregel</th><th>Logo</th></tr></thead><tbody>` +
     FKEYS.map(fk => { const F = FMT[fk]; return `<tr><td><b>${fk}</b></td><td class="mono">${F.w} × ${F.h}</td><td>${esc(F.plaatsing)}</td><td>${vrij[fk]}</td><td class="num">${F.L ? "90 px · 60 px, krimpen mee" : "62 px · 40 px, links uitgelijnd"}</td><td class="num">${F.L ? `${F.L.logo[1]} px breed, op ${F.L.logo[0]} px` : "210 px breed, linksonder"}</td></tr>`; }).join("") + `</tbody>`;
@@ -1674,7 +1736,7 @@ const BEL = '<svg viewBox="0 0 20 20" fill="none"><path d="M10 3a4.5 4.5 0 00-4.
 function renderMeld() {
   const box = $("#meld"), nieuw = meldingen(false), alle = meldingen(true).slice(0, 5);
   const n = $("#belN"); n.hidden = !nieuw.length; n.textContent = nieuw.length;
-  const toon = meldOpen === true || (meldOpen === null && nieuw.length > 0);
+  const toon = meldOpen === true; // enkel open als je op de bel klikt; het bolletje toont dat er iets nieuws is
   if (!toon) { box.innerHTML = ""; return; }
   const lijst = alle;
   box.innerHTML = `<div class="pop" role="dialog" aria-label="Meldingen"><div class="ph2"><b>Meldingen${nieuw.length ? ` · ${nieuw.length} nieuw` : ""}</b><button class="x" id="meldX" aria-label="Sluiten"><svg viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
@@ -1692,6 +1754,7 @@ function renderMeld() {
   }));
 }
 $("#belBtn").addEventListener("click", () => { meldOpen = !$("#meld").innerHTML; renderMeld(); });
+document.addEventListener("click", e => { if (meldOpen === true && !e.target.closest("#meld,#belBtn")) { meldOpen = false; renderMeld(); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#meld").innerHTML) { meldOpen = false; renderMeld(); } });
 
 /* ---------- audit ---------- */
@@ -2388,8 +2451,8 @@ const sterk = l => l.n >= 3 && l.n / l.van >= .6;
 /* mini-ads: elk canvas met data-pv tekent zichzelf; hover toont de ad groot */
 const PV = {}; let pvN = 0;
 function pv(f, o, fk = "4:5", opt = {}, cap = "", L = "NL") { const id = "pv" + (++pvN); PV[id] = {v: {...f, ...(o.kop ? {kopEigen: {NL: "", FR: ""}} : {}), ...o}, fk, opt, cap, L}; return id; }
-function pvThumb(id, w, lab) { const F = FMT[PV[id].fk], h = Math.round(w * F.h / F.w); return `<figure class="pvt" data-pv="${id}"><canvas data-pvc="${id}" style="width:${w}px;height:${h}px"></canvas>${lab ? `<figcaption>${lab}</figcaption>` : ""}</figure>`; }
-function pvDraw(root) { root.querySelectorAll("canvas[data-pvc]").forEach(cv => { const P = PV[cv.dataset.pvc]; if (!P) return; drawAd(cv, P.fk, P.v, P.L || "NL", (parseFloat(cv.style.width) / FMT[P.fk].w) * Math.min(2, window.devicePixelRatio || 1), P.opt); }); }
+function pvThumb(id, w, lab) { const F = FMTA(PV[id].fk), h = Math.round(w * F.h / F.w); return `<figure class="pvt" data-pv="${id}"><canvas data-pvc="${id}" style="width:${w}px;height:${h}px"></canvas>${lab ? `<figcaption>${lab}</figcaption>` : ""}</figure>`; }
+function pvDraw(root) { root.querySelectorAll("canvas[data-pvc]").forEach(cv => { const P = PV[cv.dataset.pvc]; if (!P) return; drawAd(cv, P.fk, P.v, P.L || "NL", (parseFloat(cv.style.width) / FMTA(P.fk).w) * Math.min(2, window.devicePixelRatio || 1), P.opt); }); }
 (() => {
   const pop = document.createElement("div"); pop.id = "adPop"; pop.innerHTML = "<canvas></canvas><small></small>"; document.body.appendChild(pop);
   let on = null;
@@ -2398,8 +2461,8 @@ function pvDraw(root) { root.querySelectorAll("canvas[data-pvc]").forEach(cv => 
   document.addEventListener("mouseover", e => { const t = e.target.closest("[data-pv]"); if (t === on) return; on = t;
     if (!t || !PV[t.dataset.pv]) { pop.classList.remove("on"); return; }
     const P = PV[t.dataset.pv], cv = pop.querySelector("canvas"), w = P.fk === "9:16" ? 250 : P.fk === "1.91:1" ? 420 : 330;
-    cv.style.width = w + "px"; cv.style.height = Math.round(w * FMT[P.fk].h / FMT[P.fk].w) + "px";
-    drawAd(cv, P.fk, P.v, P.L || "NL", w / FMT[P.fk].w * Math.min(2, window.devicePixelRatio || 1), P.opt);
+    cv.style.width = w + "px"; cv.style.height = Math.round(w * FMTA(P.fk).h / FMTA(P.fk).w) + "px";
+    drawAd(cv, P.fk, P.v, P.L || "NL", w / FMTA(P.fk).w * Math.min(2, window.devicePixelRatio || 1), P.opt);
     pop.querySelector("small").textContent = P.cap || `${P.v.naam} · ${P.fk}`; pop.classList.add("on"); plaats(e); });
   document.addEventListener("mousemove", e => { if (on) plaats(e); });
 })();
