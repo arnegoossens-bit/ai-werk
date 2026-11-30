@@ -546,6 +546,24 @@ body{padding-bottom:44px}
 @media (max-width:980px){.kduo{grid-template-columns:minmax(0,1fr)}.studio-k{grid-template-columns:minmax(0,1fr)}.kin-pillars{grid-template-columns:minmax(0,1fr)}.lokrow{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.pillar{transition:none}}
 </style>
+<style>
+/* publicatiekeuze en resultaten */
+.pubctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.seg.pub{grid-template-columns:repeat(2,auto)}
+.seg.pub button{padding:8px 16px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.seg.pub .tag{padding:2px 8px;font-size:10.5px}
+.publist{display:grid;gap:10px}
+.pubrow{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--field)}
+.pubrow small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.exbtns{display:flex;gap:10px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpis .card{padding:16px 18px}.kpis b{display:block;font-size:24px;letter-spacing:-.02em;margin-top:4px}.kpis span{font-size:12px;color:var(--muted);font-weight:600}
+.rtab td .rbar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;min-width:120px}.rtab td .rbar i{display:block;height:100%;border-radius:9px;background:var(--accent)}
+.rtab td.num{text-align:right;font-variant-numeric:tabular-nums}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.learn li{margin:0 0 8px}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rgrid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -559,6 +577,7 @@ body{padding-bottom:44px}
       <button role="tab" data-t="lok" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h14M10 3c2.2 2 2.2 12 0 14M10 3c-2.2 2-2.2 12 0 14" stroke="currentColor" stroke-width="1.5"/></svg><span>Lokalisatie</span></button>
       <button role="tab" data-t="merk" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.8l2.1 4.3 4.7.7-3.4 3.3.8 4.7L10 13.6l-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Merk</span></button>
       <button role="tab" data-t="fmt" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><rect x="2.5" y="5" width="9" height="11" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="3" width="4.5" height="8" rx="1" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="4.5" height="4" rx="1" stroke="currentColor" stroke-width="1.7"/></svg><span>Formaten</span></button>
+      <button role="tab" data-t="res" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M3 15l4.5-5 3.5 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 6h4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Resultaten</button>
       <button role="tab" data-t="audit" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.7"/><path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Audit</span></button>
     </nav>
     <div class="tools">
@@ -663,15 +682,18 @@ body{padding-bottom:44px}
       <div class="card" style="margin-top:16px" id="bestCard">
         <div class="toolbar" style="margin-bottom:6px"><div><h3>Waar komt alles terecht</h3><div class="note" id="bestSub"></div></div></div>
         <div class="scroll"><table class="plan best" id="bestTable"></table></div>
-        <p class="note" style="margin-bottom:0">Per markt en taal komt er een eigen ad set met de juiste doelgroep. In elke ad set staat één dynamische advertentie met alle goedgekeurde bouwstenen: het platform combineert ze en geeft de best scorende combinaties meer budget. De tool pusht alles rechtstreeks naar het platform.</p>
+        <p class="note" style="margin-bottom:0">Per markt en taal komt er een eigen ad set met de juiste doelgroep. In elke ad set staat één dynamische advertentie met alle goedgekeurde bouwstenen: het platform combineert ze en geeft de best scorende combinaties meer budget. <span id="bestPush"></span></p>
       </div>
       <div class="card io-only" style="margin-top:16px">
-        <div class="toolbar" style="margin-bottom:0"><div><h3>Export en feed</h3><div class="note">Enkel goedgekeurde bouwstenen gaan live, rechtstreeks vanuit de tool naar Meta en Google.</div></div><button class="btn sm" id="zipDco">Download goedgekeurde varianten (ZIP)</button></div>
+        <div class="toolbar" style="margin-bottom:0"><div><h3>Export en feed</h3><div class="note" id="exportNote"></div></div><div class="exbtns"><button class="btn sm" id="pushZ" hidden>Push naar Meta en Google</button><button class="btn sm" id="zipDco">Download goedgekeurde varianten (ZIP)</button></div></div>
+        <div id="pubDco" style="margin-top:14px"></div><div class="note" id="pushStat" style="margin-top:10px"></div>
         <details style="margin-top:12px"><summary class="note">Feed voor Ads Manager (concept)</summary>
           <div style="display:flex;justify-content:flex-end;margin:12px 0"><button class="btn sm line" id="copyJson">Kopieer</button></div>
           <pre class="json" id="dcoJson"></pre></details>
       </div>
     </section>
+
+    <section id="p-res" hidden></section>
 
     <section id="p-lok" hidden>
       <div class="card" style="margin-bottom:18px">
@@ -1023,7 +1045,7 @@ async function zipFor(list, name) {
   if (!window.JSZip) { toast("ZIP-bibliotheek niet geladen."); return; }
   toast("ZIP wordt gemaakt…");
   await loadAll();
-  const z = new JSZip(), rows = [["map", "bestand", "model", "platform", "formaat", "taal", "markt", "ad set", "kop", "subregel", "keurmerk"]];
+  const z = new JSZip(), rows = [["map", "bestand", "model", "platform", "formaat", "taal", "markt", "ad set", "kop", "subregel", "keurmerk", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm-tags"]];
   const cache = new Map();
   for (const [f, fk, L, key] of list) {
     const t = textsFor(f, L), loc = t.loc;
@@ -1034,7 +1056,8 @@ async function zipFor(list, name) {
     for (const P of platsFor(f).filter(P => PLAT[P].fks.includes(fk))) {
       const dir = [`GAZ_${slug(f.naam)}`, PMAP[P], FMAP(fk), L, LOCNAAM[loc]].join("/");
       z.file(dir + "/" + file, blob);
-      rows.push([dir, file, f.naam, PLAT[P].naam, fk, L, LOCNAAM[loc], adsetNaam(f, P, L, loc), t.kop, t.sub, t.kw]);
+      const u = utm(f, P, fk, L, loc);
+      rows.push([dir, file, f.naam, PLAT[P].naam, fk, L, LOCNAAM[loc], adsetNaam(f, P, L, loc), t.kop, t.sub, t.kw, u.source, u.medium, u.campaign, u.content, u.qs]);
     }
   }
   const csv = rows.map(r => r.map(c => /[",;\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(";")).join("\r\n");
@@ -1199,7 +1222,7 @@ function renderDco() {
   $("#dcoSub").textContent = `uit ${bl.length} bouwstenen voor de ${f.naam}, over ${platsFor(f).length} kanalen. ${klant ? "Je keurt" : "Gazelle keurt"} ${bl.length} bouwstenen goed in plaats van ${total.toLocaleString("nl-BE")} losse ads.`;
   $("#dcoFormula").innerHTML = [["koppen",n[0]],["subregels",n[1]],["keurmerken",n[2]],["beelden",n[3]],["taal en markt",tm],["formaten over " + platsFor(f).length + " kanalen",nFk]].map(([l,x]) => `<span><b>${x}</b> ${l}</span>`).join("<i>×</i>") + `<i>=</i><span class="tot"><b>${total.toLocaleString("nl-BE")}</b> creatives</span>`;
   const al = $("#dcoAlles"); al.hidden = !klant; al.disabled = okN === bl.length;
-  $("#dcoOkNote").textContent = okN === bl.length ? "Alles goedgekeurd: de tool zet alle varianten rechtstreeks live op Meta en Google." : `${okN} goedgekeurd · ${chgN} aanpassing · ${bl.length - okN - chgN} open`;
+  $("#dcoOkNote").textContent = okN === bl.length ? `Alles goedgekeurd: ${pubNa(f)}.` : `${okN} goedgekeurd · ${chgN} aanpassing · ${bl.length - okN - chgN} open`;
   dcoI = ((dcoI % combos.length) + combos.length) % combos.length;
   const x = combos[dcoI];
   $("#dcoIdx").textContent = `Combinatie ${dcoI + 1} van ${combos.length}`;
@@ -1220,8 +1243,15 @@ function renderDco() {
         ${d.c ? `<div class="cm post">${esc(d.c)}</div>` : ""}</div>`; }).join("") + `</div>`; }).join("");
   const okC = okCombos(f);
   const all = okC.flatMap(x => platsFor(f).flatMap(P => PLAT[P].fks.map(fk => { const t = textsFor(x.v, x.L); return {kanaal: PLAT[P].naam, bestand: fname(x.v, fk, x.L).replace(".png", `_${x.key}.png`), taal: x.L, markt: LOCNAAM[x.v.loc], formaat: fk, kop: t.kop, subregel: t.sub, keurmerk: t.kw || null, beeld: x.v.beeld === "foto" ? "sfeerbeeld" : "packshot"}; })));
-  $("#dcoJson").textContent = JSON.stringify({campagne: `Koninklijke Gazelle · ${f.naam}`, template: "Gazelle productad v1", status: "ACTIVE", goedgekeurd: `${all.length} van ${total} creatives`, creatives: all.slice(0, 30), meer: Math.max(0, all.length - 30)}, null, 2);
+  $("#dcoJson").textContent = JSON.stringify({campagne: `Koninklijke Gazelle · ${f.naam}`, template: "Gazelle productad v1", status: pubMode(f) === "zernio" ? "ACTIVE" : "KLAAR_VOOR_EXPORT", publicatie: pubMode(f) === "zernio" ? "Zernio" : "handmatig", goedgekeurd: `${all.length} van ${total} creatives`, creatives: all.slice(0, 30), meer: Math.max(0, all.length - 30)}, null, 2);
   $("#zipDco").textContent = `Download goedgekeurde varianten (${all.length})`; $("#zipDco").disabled = !all.length;
+  const zm = pubMode(f) === "zernio";
+  $("#zipDco").className = zm ? "btn sm line" : "btn sm";
+  $("#pushZ").hidden = !zm; $("#pushZ").disabled = !all.length; $("#pushZ").textContent = `Push naar Meta en Google (${all.length})`;
+  $("#exportNote").textContent = zm ? "Enkel goedgekeurde bouwstenen gaan mee. De tool pusht ze rechtstreeks via Zernio naar Meta en Google." : "Enkel goedgekeurde bouwstenen gaan mee. Je downloadt ze in de juiste mappenstructuur, met UTM-tags in het overzicht, en pusht zelf door.";
+  $("#pubDco").innerHTML = pubCtl(f);
+  $("#bestPush").textContent = zm ? "Na goedkeuring pusht de tool alles rechtstreeks via Zernio naar het platform." : "Na goedkeuring download je alles in de juiste mappen, met UTM-tags, en push je zelf door.";
+  const pl = (S.pushLog || {})[f.id]; $("#pushStat").textContent = zm && pl ? `Laatst gepusht via Zernio: ${pl.n} creatives · ${tijd(pl.t)}` : "";
 }
 function dcoGaNaar(f, k, o) {
   const combos = dcoCombos(f), x = combos[dcoI] || combos[0]; const want = {kop: x.v.kop, sub: x.v.sub, label: x.v.label, beeld: x.v.beeld, loc: x.v.loc, L: x.L};
@@ -1373,6 +1403,8 @@ function renderOk() {
     p.innerHTML = subnav("overzicht") + `<div class="card okbar"><div class="ring">${ringSvg(tot[0] / tot[1])}<b>${tot[0]}/${tot[1]}</b></div><div style="flex:1;min-width:220px"><h3>${klant ? "Wat wacht op jou" : "Stand van de goedkeuringen"}</h3><div class="note">Per campagne keur je elk platform goed, plus één keer de DCO-varianten. Klik een vakje om het te openen.</div></div></div>
       <div class="card"><div class="scroll"><table class="plan ovz"><thead><tr><th>Campagne</th>${PK.map(P => `<th>${PLAT[P].naam}</th>`).join("")}<th>DCO-varianten</th><th class="num">Klaar</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
     p.querySelectorAll("tr[data-f] td:not(.na)").forEach(td => td.addEventListener("click", () => { const tr = td.closest("tr"); cur = tr.dataset.f; okSub = td.dataset.p || "feed"; renderCamps(); renderCtl(); if (okSub === "teksten") setTab("dco"); else renderOk(); }));
+    p.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><div class="toolbar"><div><h3>Na goedkeuring</h3><div class="note">${klant ? "Zo gaan je goedgekeurde ads naar buiten, per campagne." : "Kies per campagne: assets downloaden en zelf doorpushen, of rechtstreeks via Zernio. Zernio zit nog in testfase."}</div></div></div>
+      <div class="publist">${S.films.map(g => `<div class="pubrow"><div><b>${esc(g.naam)}</b><small>${esc(marktTxt(g))}</small></div>${klant ? `<span class="tag">${PUB[pubMode(g)]}</span>` : pubCtl(g, true)}</div>`).join("")}</div></div>`);
     bindSubnav(p); return;
   }
   if (!platsFor(f).includes(okSub)) { okSub = "overzicht"; return renderOk(); }
@@ -1398,7 +1430,7 @@ function renderOk() {
   } else {
     if (st === "chg" || (st !== "check" && veranderd(f, x))) dec.innerHTML = veranderd(f, x) ? `<button class="btn sm" data-act="nieuw">Opslaan als versie ${x.versies.length + 1}</button><span class="note">De wijzigingen in Assets worden versie ${x.versies.length + 1}.</span>` : `<button class="btn sm" data-act="open">Aanpassen in Assets</button>`;
     else if (st === "check") dec.innerHTML = `<button class="btn sm" data-act="vrij">Gecheckt, klaarzetten voor Gazelle</button><button class="btn sm ghost" data-act="open">Nog aanpassen</button>`;
-    else dec.innerHTML = `<span class="note">${st === "ok" ? "Goedgekeurd: de tool zet dit rechtstreeks live op het platform." : "Wacht op het oordeel van Gazelle."}</span><button class="btn sm ghost" data-act="open">Openen in Assets</button>`;
+    else dec.innerHTML = `<span class="note">${st === "ok" ? `Goedgekeurd: ${pubNa(f)}.` : "Wacht op het oordeel van Gazelle."}</span><button class="btn sm ghost" data-act="open">Openen in Assets</button>`;
   }
   dec.addEventListener("click", e => {
     const act = e.target.dataset.act; if (!act) return;
@@ -1745,8 +1777,64 @@ dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("ove
 dz.addEventListener("dragleave", () => dz.classList.remove("over"));
 dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) leesBestand(f); });
 
+
+/* ---------- na goedkeuring: downloaden of rechtstreeks via Zernio ---------- */
+const PUB = {download: "Downloaden en zelf pushen", zernio: "Rechtstreeks via Zernio"};
+const pubMode = f => (S.pub && S.pub[f.id]) || "download";
+const pubNa = f => pubMode(f) === "zernio" ? "de tool pusht dit rechtstreeks naar Meta en Google via Zernio" : "klaar om te downloaden en zelf door te pushen in Ads Manager en Google Ads";
+function pubCtl(f, kort) {
+  return `<div class="pubctl">${kort ? "" : '<span class="note">Na goedkeuring</span>'}<div class="seg two inl pub" data-pubf="${esc(f.id)}" role="group" aria-label="Publicatie voor ${esc(f.naam)}"><button data-pub="download" aria-pressed="${pubMode(f) === "download"}">Downloaden, zelf pushen</button><button data-pub="zernio" aria-pressed="${pubMode(f) === "zernio"}">Rechtstreeks via Zernio <span class="tag">test</span></button></div></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-pub]"); if (!b || isKlant()) return;
+  const w = b.closest("[data-pubf]"); if (!w) return;
+  S.pub = S.pub || {}; S.pub[w.dataset.pubf] = b.dataset.pub; save(); renderAll();
+  toast(b.dataset.pub === "zernio" ? "Na goedkeuring pusht de tool rechtstreeks via Zernio (testfase)." : "Na goedkeuring download je de assets en push je zelf door.");
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest("#pushZ")) return;
+  const f = film(), n = okCombos(f).reduce((a, x) => a + platsFor(f).reduce((b, P) => b + PLAT[P].fks.length, 0), 0); if (!n) return;
+  S.pushLog = S.pushLog || {}; S.pushLog[f.id] = {n, t: Date.now()}; save(); renderDco();
+  toast(`Ingepland via Zernio: ${n} creatives naar Meta en Google.`);
+});
+function utm(f, P, fk, L, loc) {
+  const source = P === "google" ? "google" : "meta", medium = P === "google" ? "demand_gen" : "paid_social";
+  const campaign = adsetNaam(f, P, L, loc).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const content = [f.kop, f.sub, f.label, f.beeld || "pack", fk.replace(":", "x"), L].map(x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, "")).join("_");
+  return {source, medium, campaign, content, qs: `utm_source=${source}&utm_medium=${medium}&utm_campaign=${campaign}&utm_content=${content}`};
+}
+
+/* ---------- resultaten per bouwsteen ---------- */
+const hsh = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; };
+function resVoor(f, k, o) {
+  const r1 = hsh(f.id + k + o), r2 = hsh(o + k + f.id + "c"), r3 = hsh(k + o + "v" + f.id);
+  const imp = Math.round(18000 + r1 * 42000), ctr = 0.0085 + r2 * 0.0155, klik = Math.round(imp * ctr), conv = Math.round(klik * (0.035 + r3 * 0.05));
+  return {imp, klik, ctr, conv};
+}
+function renderRes() {
+  const p = $("#p-res"), f = film(), nl = n => n.toLocaleString("nl-BE"), pc = x => (x * 100).toFixed(2).replace(".", ",") + "%";
+  const ax = Object.keys(AXN).map(k => {
+    const rows = dcoAx(f, k).map(o => ({o, ...resVoor(f, k, o)}));
+    const gem = rows.reduce((a, r) => a + r.klik, 0) / Math.max(1, rows.reduce((a, r) => a + r.imp, 0));
+    rows.forEach(r => r.idx = Math.round(r.ctr / gem * 100)); rows.sort((a, b) => b.idx - a.idx);
+    return {k, rows};
+  });
+  const T = ax[0].rows.reduce((a, r) => ({imp: a.imp + r.imp, klik: a.klik + r.klik, conv: a.conv + r.conv}), {imp: 0, klik: 0, conv: 0});
+  const top = Math.max(...ax.flatMap(a => a.rows.map(r => r.idx)), 120);
+  const learn = ax.map(({k, rows}) => rows.length > 1
+    ? `<li><b>${AXN[k]}:</b> “${esc(blokTekst(f, k, rows[0].o)[0])}” doet het ${rows[0].idx - 100 >= 0 ? (rows[0].idx - 100) + "% beter" : (100 - rows[0].idx) + "% minder goed"} dan gemiddeld.</li>`
+    : `<li><b>${AXN[k]}:</b> nog maar één variant. Voeg er een toe in DCO om te kunnen testen.</li>`).join("");
+  const x = (okCombos(f)[0] || dcoCombos(f)[0]), P0 = platsFor(f)[0], u = utm(x.v, P0, PLAT[P0].fks[0], x.L, x.v.loc);
+  p.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="toolbar" style="margin-bottom:0"><div><h3>${esc(f.naam)} · resultaten per bouwsteen</h3><div class="note">Komt live binnen via Zernio-analytics zodra de campagne loopt. Tot dan toont dit scherm voorbeelddata.</div></div><span class="tag warn">Voorbeelddata</span></div></div>
+    <div class="kpis">${[["Impressies", nl(T.imp)], ["Klikken", nl(T.klik)], ["CTR", pc(T.klik / T.imp)], ["Proefritaanvragen", nl(T.conv)]].map(([l, v]) => `<div class="card"><span>${l}</span><b>${v}</b></div>`).join("")}</div>
+    <div class="rgrid">${ax.map(({k, rows}) => `<div class="card"><div class="toolbar" style="margin-bottom:6px"><div><h3>${AXN[k]}</h3><div class="note">${rows.length} ${rows.length === 1 ? "variant" : "varianten"} · index 100 = gemiddelde</div></div></div>
+      <div class="scroll"><table class="plan rtab"><thead><tr><th>Bouwsteen</th><th class="num">Impressies</th><th class="num">CTR</th><th class="num">Aanvragen</th><th>Index</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><b>${esc(blokTekst(f, k, r.o)[0])}</b>${i === 0 && rows.length > 1 ? ' <span class="tag ok">Beste</span>' : ""}</td><td class="num">${nl(r.imp)}</td><td class="num">${pc(r.ctr)}</td><td class="num">${nl(r.conv)}</td><td><div class="rbar"><i style="width:${Math.round(r.idx / top * 100)}%"></i></div><small>${r.idx}</small></td></tr>`).join("")}</tbody></table></div></div>`).join("")}</div>
+    <div class="rgrid" style="margin-top:16px"><div class="card"><h3>Wat we leren</h3><ul class="learn note">${learn}</ul><button class="btn sm" id="resAi">Laat de AI nieuwe varianten maken op basis van de winnaars</button></div>
+      <div class="card"><h3>Zo weten we wat werkt</h3><p class="note">Elke ad krijgt UTM-tags met zijn bouwstenen. Ze staan ook in het overzicht van elke export, dus het werkt evengoed als je zelf doorpusht.</p><pre class="json">${esc(u.qs.replace(/&/g, "\n&"))}</pre></div></div>`;
+  $("#resAi").addEventListener("click", () => { setTab("dco"); setTimeout(() => { const a = $("#aiGo"); if (a) a.scrollIntoView({behavior: "smooth", block: "center"}); }, 120); });
+}
 /* ---------- tabs ---------- */
-const TABS = {plan:["Mediaplan","Laad het mediaplan in zoals het is. De tool leest plaatsingen, looptijd, budget, talen, markten en naamgeving, en stuurt daarmee de rest aan."], studio:["Assets","Eén vast Gazelle-template. Pas de velden aan en alle formaten en talen bouwen live mee."], ok:["Goedkeuren","Gazelle keurt per platform goed of vraagt een aanpassing. iO maakt een nieuwe versie en de vorige blijven bewaard."], dco:["DCO","Koppen, subregels, keurmerken en beelden uit hetzelfde template: honderden varianten, per bouwsteen goedgekeurd, over Meta en Google."], lok:["Lokalisatie","Per model: dezelfde ad voor Nederland en België, in het Nederlands en het Frans. Eén invoer, alles bouwt mee."], merk:["Merk","Wat vastligt in het template: logo, kleuren, letter en regels."], fmt:["Formaten","De formaten die Gazelle vandaag gebruikt op Meta, plus het liggende formaat voor Google Demand Gen."], audit:["Audit","Wat Gazelle vandaag laat lopen op Meta, Google en LinkedIn, als basis voor dit template."]};
+const TABS = {res:["Resultaten","Wat werkt per bouwsteen. Elke ad krijgt UTM-tags met zijn bouwsteen-ID's, zodat we per kop, beeld en keurmerk zien wat scoort."], plan:["Mediaplan","Laad het mediaplan in zoals het is. De tool leest plaatsingen, looptijd, budget, talen, markten en naamgeving, en stuurt daarmee de rest aan."], studio:["Assets","Eén vast Gazelle-template. Pas de velden aan en alle formaten en talen bouwen live mee."], ok:["Goedkeuren","Gazelle keurt per platform goed of vraagt een aanpassing. iO maakt een nieuwe versie en de vorige blijven bewaard."], dco:["DCO","Koppen, subregels, keurmerken en beelden uit hetzelfde template: honderden varianten, per bouwsteen goedgekeurd, over Meta en Google."], lok:["Lokalisatie","Per model: dezelfde ad voor Nederland en België, in het Nederlands en het Frans. Eén invoer, alles bouwt mee."], merk:["Merk","Wat vastligt in het template: logo, kleuren, letter en regels."], fmt:["Formaten","De formaten die Gazelle vandaag gebruikt op Meta, plus het liggende formaat voor Google Demand Gen."], audit:["Audit","Wat Gazelle vandaag laat lopen op Meta, Google en LinkedIn, als basis voor dit template."]};
 const KLANT_TABS = ["ok","dco"];
 function setTab(t) {
   if (isKlant() && !KLANT_TABS.includes(t)) t = "ok";
@@ -1770,6 +1858,7 @@ function renderAll() {
   else if (tab === "ok") renderOk();
   else if (tab === "plan") renderPlan();
   else if (tab === "audit") renderAudit();
+  else if (tab === "res") renderRes();
 }
 $("#thema").addEventListener("click", () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("io-thema", t); } catch (e) {} });
 function setRol(r) {
