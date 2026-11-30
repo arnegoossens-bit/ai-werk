@@ -784,7 +784,7 @@ body.klant .ioonly{display:none!important}
           <h3 id="dcoCount" style="font-family:var(--serif);font-weight:400;font-size:40px;line-height:1;margin:2px 0 6px"></h3>
           <div class="note" id="dcoSub"></div>
         </div>
-        <div class="dcoact"><button class="btn" id="dcoAlles">Alle bouwstenen goedkeuren</button><span class="note" id="dcoOkNote"></span></div>
+        <div class="dcoact"><button class="btn" id="dcoAlles">Alle bouwstenen goedkeuren</button><button class="btn sm line" id="dcoWissel" hidden></button><span class="note" id="dcoOkNote"></span></div>
       </div>
       <details class="card io-only" id="dcoCfg" style="margin-bottom:16px"><summary><b>Bouwstenen kiezen</b> <span class="note">wat iO voor dit model laat testen</span></summary>
         <div class="axes">
@@ -1193,11 +1193,12 @@ async function saveFile(name, blob) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
-const fname = (f, fk, L) => `GAZ_${slug(f.naam)}_${FMT[fk].bestand}_${L}.png`;
+const fname = (f, fk, L) => `GAZ_${slug(f.naam)}_${FMTA(fk).bestand}_${L}.png`;
 const toBlob = cv => new Promise(r => cv.toBlob(r, "image/png"));
 /* Export met mappenstructuur: model / platform / formaat / taal / markt, plus een overzicht.csv */
-const FMAP = fk => `${fk.replace(":", "x")}_${FMT[fk].bestand}`;
-const PMAP = {feed: "01_Meta-Feed", story: "02_Meta-Stories-Reels", google: "03_Google-DemandGen"};
+const FMAP = fk => `${fk.replace(":", "x")}_${FMTA(fk).bestand}`;
+const PMAP = {feed: "01_Meta-Feed", story: "02_Meta-Stories-Reels", google: "03_Google-DemandGen", extra: "04_Extra-formaten"};
+const ALLFK = () => [...FKEYS, ...PLAT.extra.fks];
 async function zipFor(list, name) {
   if (!window.JSZip) { toast("ZIP-bibliotheek niet geladen."); return; }
   toast("ZIP wordt gemaakt…"); const t0z = performance.now();
@@ -1223,7 +1224,7 @@ async function zipFor(list, name) {
     Object.entries(per).forEach(([n, c]) => agentLog(AGENTS.export, `${c} assets renderen en per map exporteren`, ms * c / list.length, {camp: n})); }
   await saveFile(name, await z.generateAsync({type: "blob"}));
 }
-const alleAssets = f => FKEYS.flatMap(fk => langsVan(f).flatMap(L => (L === "FR" ? ["be"] : dcoAx(f, "dcoLoc")).map(lo => [{...f, loc: lo}, fk, L])));
+const alleAssets = f => ALLFK().filter(fk => platsFor(f).some(P => PLAT[P].fks.includes(fk))).flatMap(fk => langsVan(f).flatMap(L => (L === "FR" ? ["be"] : dcoAx(f, "dcoLoc")).map(lo => [{...f, loc: lo}, fk, L])));
 
 /* ---------- campagnebalk met modellen ---------- */
 function renderCamps() {
@@ -1315,9 +1316,9 @@ function renderPrev() {
   document.querySelectorAll("[data-lang]").forEach(b => { b.disabled = b.dataset.lang === "FR" && !ok.includes("FR"); });
   let langs = lang === "BEIDE" ? ok : [lang].filter(L => ok.includes(L)); if (!langs.length) langs = ok;
   const box = $("#prev"), w = box.clientWidth || 900;
-  const k = Math.min(0.3, Math.max(0.08, (w - 80) / FKEYS.reduce((a, fk) => a + FMT[fk].w, 0)));
+  const k = Math.min(0.3, Math.max(0.08, (w - 80) / FKEYS.reduce((a, fk) => a + FMTA(fk).w, 0)));
   box.innerHTML = langs.map(L => `<div class="lrow"><h4>${taalNaam(L)}${L === "FR" ? " · België" : dcoAx(f, "dcoLoc")[0] === "be" ? " · België" : " · Nederland"}</h4><div class="prevs">` +
-    FKEYS.map(fk => `<div class="pv" style="width:${Math.round(FMT[fk].w * k)}px"><canvas data-fk="${fk}" data-l="${L}" style="width:${Math.round(FMT[fk].w * k)}px;height:${Math.round(FMT[fk].h * k)}px" aria-label="${esc(f.naam)} ${fk} ${L}"></canvas><div class="cap"><span><b>${fk}</b> ${esc(FMT[fk].plaatsing)}</span><button class="btn sm ghost" data-dl="${fk}|${L}">PNG</button></div></div>`).join("") + `</div></div>`).join("");
+    FKEYS.map(fk => `<div class="pv" style="width:${Math.round(FMTA(fk).w * k)}px"><canvas data-fk="${fk}" data-l="${L}" style="width:${Math.round(FMTA(fk).w * k)}px;height:${Math.round(FMTA(fk).h * k)}px" aria-label="${esc(f.naam)} ${fk} ${L}"></canvas><div class="cap"><span><b>${fk}</b> ${esc(FMTA(fk).plaatsing)}</span><button class="btn sm ghost" data-dl="${fk}|${L}">PNG</button></div></div>`).join("") + `</div></div>`).join("");
   let fit = false;
   box.querySelectorAll("canvas").forEach(cv => { const r = drawAd(cv, cv.dataset.fk, f, cv.dataset.l, Math.min(0.5, k * (window.devicePixelRatio || 1)), {safe, hl}); if (r.autofit) fit = true; });
   $("#prevNote").textContent = fit ? "De kop of subregel is automatisch verkleind zodat elk woord in zijn geheel past." : (ok.includes("FR") ? "" : "Dit model loopt enkel in Nederland, dus enkel in het Nederlands. Voeg België toe in DCO of via het mediaplan voor een Franse versie.");
@@ -1373,7 +1374,9 @@ function okCombos(f) { const B = dcoOk(f); return dcoCombos(f).filter(x => [["dc
 function renderDco() {
   vulInsteek();
   const f = film(), klant = isKlant(), B = dcoOk(f);
-  $("#dcoSubnav").innerHTML = subnav("teksten"); bindSubnav($("#dcoSubnav"));
+  const keur = dcoKeur(); $("#dcoSubnav").innerHTML = keur ? subnav("teksten") : ""; bindSubnav($("#dcoSubnav"));
+  $("#dcoCfg").hidden = keur; $("#aiCard").hidden = keur;
+  const ws = $("#dcoWissel"); if (ws) { ws.hidden = klant; ws.textContent = keur ? "Bouwstenen aanpassen in DCO" : "Naar goedkeuren"; }
   const box = (id, k) => { $(id).innerHTML = AX[k].all(f).map(o => `<label><input type="checkbox" data-ax="${k}" data-o="${o}"${dcoAx(f,k).includes(o) ? " checked" : ""}> ${esc(AX[k].lbl(o))}</label>`).join(""); };
   box("#dcoCtas","dco"); box("#dcoDats","dcoDat"); box("#dcoLabs","dcoLab"); box("#dcoImgs","dcoImg"); box("#dcoLocs","dcoLoc"); box("#dcoLangs","dcoLangs");
   const n = ["dco","dcoDat","dcoLab","dcoImg"].map(k => dcoAx(f,k).length), tm = taalMarkt(f), nFk = platsFor(f).reduce((a, P) => a + PLAT[P].fks.length, 0);
@@ -1391,8 +1394,8 @@ function renderDco() {
   const t = textsFor(x.v, x.L);
   $("#dcoWhat").textContent = `${t.kop} · ${t.sub}${t.kw ? " · " + t.kw : ""} · ${x.v.beeld === "foto" ? "Sfeerbeeld" : "Packshot"} · ${LOCNAAM[x.v.loc]}`;
   const st = $("#dcoStage"); st.innerHTML = "";
-  const kk = Math.min(0.3, ((st.clientWidth || 640) - 54) / FKEYS.reduce((a, fk) => a + FMT[fk].w, 0));
-  for (const fk of FKEYS) { const c = document.createElement("div"); c.className = "c"; const cv = document.createElement("canvas"); drawAd(cv, fk, x.v, x.L, Math.min(0.6, kk * (window.devicePixelRatio || 1))); cv.style.width = Math.round(FMT[fk].w * kk) + "px"; cv.style.height = Math.round(FMT[fk].h * kk) + "px"; c.appendChild(cv); const sp = document.createElement("span"); sp.textContent = fk; c.appendChild(sp); st.appendChild(c); }
+  const kk = Math.min(0.3, ((st.clientWidth || 640) - 54) / FKEYS.reduce((a, fk) => a + FMTA(fk).w, 0));
+  for (const fk of FKEYS) { const c = document.createElement("div"); c.className = "c"; const cv = document.createElement("canvas"); drawAd(cv, fk, x.v, x.L, Math.min(0.6, kk * (window.devicePixelRatio || 1))); cv.style.width = Math.round(FMTA(fk).w * kk) + "px"; cv.style.height = Math.round(FMTA(fk).h * kk) + "px"; c.appendChild(cv); const sp = document.createElement("span"); sp.textContent = fk; c.appendChild(sp); st.appendChild(c); }
   $("#dcoLangPick").innerHTML = langsVan(f).map(L => `<button class="chip" data-pl="${L}" aria-pressed="${L === x.L}">${taalNaam(L)}</button>`).join("");
   renderBest(f, x);
   const sel = {dco: x.v.kop, dcoDat: x.v.sub, dcoLab: x.v.label, dcoImg: x.v.beeld, dcoLoc: x.v.loc};
@@ -1446,7 +1449,7 @@ $("#p-dco").addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (tab !== "dco" || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (e.key === "ArrowRight") { dcoI++; renderDco(); } if (e.key === "ArrowLeft") { dcoI--; renderDco(); } });
 $("#dcoAlles").addEventListener("click", () => { const f = film(), B = dcoOk(f); for (const b of blokken(f)) if (!B[b.id] || !B[b.id].s) B[b.id] = {s: "ok", t: Date.now()}; save(); renderDco(); renderCamps(); okBadge(); toast("Alle open bouwstenen goedgekeurd."); });
-$("#zipDco").addEventListener("click", () => { const f = film(), c = okCombos(f); const list = c.flatMap(x => FKEYS.filter(fk => platsFor(f).some(P => PLAT[P].fks.includes(fk))).map(fk => [x.v, fk, x.L, x.key])); if (list.length > 400) { toast(`Te veel voor één ZIP in de browser (${list.length}).`); return; } zipFor(list, `GAZ_${slug(f.naam)}_DCO.zip`); });
+$("#zipDco").addEventListener("click", () => { const f = film(), c = okCombos(f); const list = c.flatMap(x => ALLFK().filter(fk => platsFor(f).some(P => PLAT[P].fks.includes(fk))).map(fk => [x.v, fk, x.L, x.key])); if (list.length > 400) { toast(`Te veel voor één ZIP in de browser (${list.length}).`); return; } zipFor(list, `GAZ_${slug(f.naam)}_DCO.zip`); });
 $("#copyJson").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#dcoJson").textContent); toast("Feed gekopieerd."); } catch (e) { toast("Kopiëren lukte niet in deze weergave."); } });
 
 /* ---------- lokalisatie ---------- */
@@ -1558,14 +1561,15 @@ document.addEventListener("click", e => {
     save(); renderAll(); renderFmtGen(); toast(v === "gen" ? `${fk} wordt gegenereerd uit ${anker(fk)}. Kijk het na en keur het goed.` : `${fk} maakt iO zelf op.`); return; }
   const g = e.target.closest("[data-fgen]"); if (g) { S.fmtOk[g.dataset.fgen] = false; agentLog(AGENTS.figma, `${g.dataset.fgen} afleiden uit ${anker(g.dataset.fgen)}`, 4000); save(); renderFmtGen(); return; }
   if (e.target.closest("#fgAll")) { const ks = Object.keys(FMTX).filter(k => S.fmtOk[k] === undefined); ks.forEach(k => { S.fmtOk[k] = false; agentLog(AGENTS.figma, `${k} afleiden uit ${anker(k)}`, 4000); }); save(); renderFmtGen(); toast(`${ks.length} formaten gegenereerd. Kijk ze na en keur ze goed.`); return; }
-  const o = e.target.closest("[data-fok]"); if (o) { S.fmtOk[o.dataset.fok] = true; save(); renderFmtGen(); toast(`${o.dataset.fok} goedgekeurd.`); return; }
-  const w = e.target.closest("[data-fweg]"); if (w) { delete S.fmtOk[w.dataset.fweg]; save(); renderFmtGen(); }
+  const o = e.target.closest("[data-fok]"); if (o) { S.fmtOk[o.dataset.fok] = true; if (FMTX[o.dataset.fok] && S.ok) S.films.forEach(f => { const k = okKey(f.id, "extra"); if (S.ok[k] && S.ok[k].s === "ok") S.ok[k].s = "open"; });
+    save(); renderFmtGen(); renderCamps(); okBadge(); toast(FMTX[o.dataset.fok] ? `${o.dataset.fok} goedgekeurd door iO. Het staat nu bij Goedkeuren onder Extra formaten, en gaat mee in de export.` : `${o.dataset.fok} goedgekeurd.`); return; }
+  const w = e.target.closest("[data-fweg]"); if (w) { delete S.fmtOk[w.dataset.fweg]; save(); renderFmtGen(); renderCamps(); okBadge(); }
 });
 function renderFmt() {
   renderFmtGen();
   const vrij = {"4:5": "binnen 64 px van de rand", "9:16": "kop vanaf 252 px, logo eindigt op 1.247 px: de onderste 670 px blijft vrij voor de interface", "1:1": "binnen 64 px van de rand", "1.91:1": "tekst links binnen 470 px, fiets rechts; Google kan de randen bijsnijden"};
   $("#fmtTable").innerHTML = `<thead><tr><th>Formaat</th><th>Pixels</th><th>Plaatsing</th><th>Vrij te houden</th><th>Kop · subregel</th><th>Logo</th></tr></thead><tbody>` +
-    FKEYS.map(fk => { const F = FMT[fk]; return `<tr><td><b>${fk}</b></td><td class="mono">${F.w} × ${F.h}</td><td>${esc(F.plaatsing)}</td><td>${vrij[fk]}</td><td class="num">${F.L ? "90 px · 60 px, krimpen mee" : "62 px · 40 px, links uitgelijnd"}</td><td class="num">${F.L ? `${F.L.logo[1]} px breed, op ${F.L.logo[0]} px` : "210 px breed, linksonder"}</td></tr>`; }).join("") + `</tbody>`;
+    FKEYS.map(fk => { const F = FMTA(fk); return `<tr><td><b>${fk}</b></td><td class="mono">${F.w} × ${F.h}</td><td>${esc(F.plaatsing)}</td><td>${vrij[fk]}</td><td class="num">${F.L ? "90 px · 60 px, krimpen mee" : "62 px · 40 px, links uitgelijnd"}</td><td class="num">${F.L ? `${F.L.logo[1]} px breed, op ${F.L.logo[0]} px` : "210 px breed, linksonder"}</td></tr>`; }).join("") + `</tbody>`;
 }
 
 /* ---------- goedkeuren: per campagne, per platform + één keer de DCO-varianten ---------- */
@@ -1574,7 +1578,9 @@ const PLAT = {
   story:  {naam: "Stories en Reels", fks: ["9:16"], sub: "Facebook en Instagram, statisch"},
   google: {naam: "Google Demand Gen", fks: ["1.91:1","1:1","4:5"], sub: "YouTube, Discover en Gmail, beeld-assets"}
 };
+PLAT.extra = {naam: "Extra formaten", sub: "Gegenereerd door de agent, nagekeken door iO", get fks() { return Object.keys(FMTX).filter(k => S && S.fmtOk && S.fmtOk[k] === true); }};
 const PK = Object.keys(PLAT);
+const PKV = () => PK.filter(k => k !== "extra" || PLAT.extra.fks.length); // extra formaten tellen pas mee als iO er minstens één goedkeurde
 const SNAPKEYS = ["kop","kopEigen","sub","subEigen","label","bg","beeld"];
 const snap = f => JSON.parse(JSON.stringify(Object.fromEntries(SNAPKEYS.map(k => [k, f[k]]))));
 const okKey = (fid, P) => fid + "|" + P;
@@ -1628,7 +1634,7 @@ function subnav(sel) {
   const item = (k, naam, s) => `<button class="pt" data-sub="${k}" aria-pressed="${sel === k}"><span>${naam}</span>${s ? `<i class="dot ${s}"></i>` : ""}</button>`;
   return `<div class="subnav">${item("overzicht", "Alle campagnes")}<span class="sep"></span>${platsFor(f).map(P => item(P, PLAT[P].naam, effS(okState(f.id, P).s))).join("")}${item("teksten", "DCO-varianten", tekstStand(f).s)}<span class="sep"></span>${item("talen", "Teksten per taal")}</div>`;
 }
-function bindSubnav(root) { root.querySelectorAll("[data-sub]").forEach(b => b.addEventListener("click", () => { okSub = b.dataset.sub; if (okSub === "teksten") setTab("dco"); else { if (tab !== "ok") setTab("ok"); else renderOk(); } })); }
+function bindSubnav(root) { root.querySelectorAll("[data-sub]").forEach(b => b.addEventListener("click", () => { okSub = b.dataset.sub; if (okSub === "teksten") { dcoModus = "keur"; setTab("dco"); } else { if (tab !== "ok") setTab("ok"); else renderOk(); } })); }
 const marktTxt = f => dcoAx(f, "dcoLoc").map(o => LOCNAAM[o]).join(" en ") + " · " + langsVan(f).join(" en ");
 let vtTaal = "FR";
 function vertaalHtml() {
@@ -1650,16 +1656,17 @@ document.addEventListener("change", e => { const t = e.target; if (!t.dataset ||
   const o = t.dataset.vfk === "kop" ? (g.kopEigen = g.kopEigen || {NL: "", FR: ""}) : (g.subEigen = g.subEigen || {}); o[vtTaal] = t.value.trim(); save(); renderAll(); toast(`Tekst aangepast voor ${g.naam}.`); });
 document.addEventListener("change", e => { const t = e.target; if (!t.dataset || !t.dataset.vt) return;
   const e1 = S.dict[t.dataset.vt][t.dataset.vk]; e1[vtTaal] = t.value.trim(); CUSTOM()[t.dataset.vt][t.dataset.vk] = e1; save(); renderAll(); toast("Vertaling aangepast in alle ads die ze gebruiken."); });
+document.addEventListener("click", e => { if (e.target.closest("#dcoWissel")) { dcoModus = dcoKeur() ? "maak" : "keur"; setTab("dco"); window.scrollTo({top: 0, behavior: "smooth"}); } });
 document.addEventListener("click", e => { const b = e.target.closest("[data-vtl]"); if (!b) return; vtTaal = b.dataset.vtl; renderOk(); });
 function renderOk() {
   const p = $("#p-ok"), klant = isKlant(), f = film();
   if (okSub === "teksten") okSub = "overzicht";
   if (okSub === "talen") { p.innerHTML = subnav("talen") + vertaalHtml(); pvDraw(p); bindSubnav(p); return; }
   if (okSub === "overzicht") {
-    const rows = S.films.map(g => { const cs = campStand(g); return `<tr data-f="${esc(g.id)}"><td><b>${esc(g.naam)}</b><small>${esc(marktTxt(g))}</small></td>${PK.map(P => platsFor(g).includes(P) ? `<td data-p="${P}">${tagHtml(effS(okState(g.id, P).s))}</td>` : `<td class="na"><span class="note">niet in het plan</span></td>`).join("")}<td data-p="teksten">${(() => { const t = tekstStand(g); return `<span class="tag ${t.s === "ok" ? "ok" : t.s === "chg" ? "warn" : "blue"}"><span class="d"></span>${t.ok}/${t.n} goedgekeurd</span>`; })()}</td><td class="num"><b>${cs.ok}/${cs.n}</b></td></tr>`; }).join("");
+    const rows = S.films.map(g => { const cs = campStand(g); return `<tr data-f="${esc(g.id)}"><td><b>${esc(g.naam)}</b><small>${esc(marktTxt(g))}</small></td>${PKV().map(P => platsFor(g).includes(P) ? `<td data-p="${P}">${tagHtml(effS(okState(g.id, P).s))}</td>` : `<td class="na"><span class="note">niet in het plan</span></td>`).join("")}<td data-p="teksten">${(() => { const t = tekstStand(g); return `<span class="tag ${t.s === "ok" ? "ok" : t.s === "chg" ? "warn" : "blue"}"><span class="d"></span>${t.ok}/${t.n} goedgekeurd</span>`; })()}</td><td class="num"><b>${cs.ok}/${cs.n}</b></td></tr>`; }).join("");
     const tot = S.films.reduce((a, g) => { const c = campStand(g); return [a[0] + c.ok, a[1] + c.n]; }, [0, 0]);
     p.innerHTML = subnav("overzicht") + `<div class="card okbar"><div class="ring">${ringSvg(tot[0] / tot[1])}<b>${tot[0]}/${tot[1]}</b></div><div style="flex:1;min-width:220px"><h3>${klant ? "Wat wacht op jou" : "Stand van de goedkeuringen"}</h3><div class="note">Per campagne keur je elk platform goed, plus één keer de DCO-varianten. Klik een vakje om het te openen.</div></div></div>
-      <div class="card"><div class="scroll"><table class="plan ovz"><thead><tr><th>Campagne</th>${PK.map(P => `<th>${PLAT[P].naam}</th>`).join("")}<th>DCO-varianten</th><th class="num">Klaar</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+      <div class="card"><div class="scroll"><table class="plan ovz"><thead><tr><th>Campagne</th>${PKV().map(P => `<th>${PLAT[P].naam}</th>`).join("")}<th>DCO-varianten</th><th class="num">Klaar</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
     p.querySelectorAll("tr[data-f] td:not(.na)").forEach(td => td.addEventListener("click", () => { const tr = td.closest("tr"); cur = tr.dataset.f; okSub = td.dataset.p || "feed"; renderCamps(); renderCtl(); if (okSub === "teksten") setTab("dco"); else renderOk(); }));
     p.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><div class="toolbar"><div><h3>Na goedkeuring</h3><div class="note">${klant ? "Zo gaan je goedgekeurde ads naar buiten, per campagne." : "Kies per campagne: assets downloaden en zelf doorpushen, of rechtstreeks via Zernio. Zernio zit nog in testfase."}</div></div>${klant ? "" : `<button class="btn sm" id="zipOk"${okLijst().length ? "" : " disabled"}>Alles downloaden wat goedgekeurd is (${okBestanden()} bestanden)</button>`}</div>
       <div class="publist">${S.films.map(g => `<div class="pubrow"><div><b>${esc(g.naam)}</b><small>${esc(marktTxt(g))}</small></div>${klant ? `<span class="tag">${PUB[pubMode(g)]}</span>` : pubCtl(g, true)}</div>`).join("")}</div></div>`);
@@ -1677,7 +1684,7 @@ function renderOk() {
     <div class="nextbar" id="nextbar"></div>`;
   const fr = $("#pfr");
   for (const L of langs) { const col = document.createElement("div"); col.className = "pcol"; col.innerHTML = `<h4>${taalNaam(L)}</h4>`; const row = document.createElement("div"); row.className = "pr";
-    for (const fk of pl.fks) { const kk = fk === "9:16" ? 0.2 : fk === "1.91:1" ? 0.24 : 0.22; const cv = document.createElement("canvas"); drawAd(cv, fk, v, L, kk * Math.min(2, window.devicePixelRatio || 1)); cv.style.width = Math.round(FMT[fk].w * kk) + "px"; cv.style.height = Math.round(FMT[fk].h * kk) + "px"; const w = document.createElement("div"); w.className = "c"; w.appendChild(cv); const sp = document.createElement("span"); sp.textContent = fk; w.appendChild(sp); row.appendChild(w); }
+    for (const fk of pl.fks) { const kk = fk === "9:16" ? 0.2 : fk === "1.91:1" ? 0.24 : 0.22; const cv = document.createElement("canvas"); drawAd(cv, fk, v, L, kk * Math.min(2, window.devicePixelRatio || 1)); cv.style.width = Math.round(FMTA(fk).w * kk) + "px"; cv.style.height = Math.round(FMTA(fk).h * kk) + "px"; const w = document.createElement("div"); w.className = "c"; w.appendChild(cv); const sp = document.createElement("span"); sp.textContent = fk; w.appendChild(sp); row.appendChild(w); }
     col.appendChild(row); fr.appendChild(col); }
   const dec = $("#pdec");
   if (!isLaatste) dec.innerHTML = `<span class="note">Oudere versie, ter vergelijking bewaard.</span>`;
@@ -1703,7 +1710,7 @@ function renderOk() {
   p.querySelectorAll(".vers .chip").forEach(b => b.addEventListener("click", () => { okVer[k] = +b.dataset.v; renderOk(); }));
   const nxt = [...platsFor(f).filter(q => q !== P).map(q => [q, effS(okState(f.id, q).s)]), ["teksten", tekstStand(f).s]].find(([, s]) => klant ? s === "open" : s === "chg" || s === "check");
   $("#nextbar").innerHTML = nxt ? `<button class="btn line" id="goNext">Volgende: ${nxt[0] === "teksten" ? "DCO-varianten" : PLAT[nxt[0]].naam} →</button>` : `<span class="note">Niets meer open voor de ${esc(f.naam)}.</span>`;
-  if (nxt) $("#goNext").addEventListener("click", () => { okSub = nxt[0]; if (okSub === "teksten") setTab("dco"); else renderOk(); window.scrollTo({top: 0, behavior: "smooth"}); });
+  if (nxt) $("#goNext").addEventListener("click", () => { okSub = nxt[0]; if (okSub === "teksten") { dcoModus = "keur"; setTab("dco"); } else renderOk(); window.scrollTo({top: 0, behavior: "smooth"}); });
   bindSubnav(p);
 }
 function filmStatus(f) { const c = campStand(f); if (c.ok === c.n) return ["ok", "Goedgekeurd"]; if (c.chg) return ["wait", "Aanpassing"]; if (platsFor(f).some(P => okState(f.id, P).s === "check") && !isKlant()) return ["run", "iO-check"]; return ["wait", `${c.ok}/${c.n} klaar`]; }
@@ -1749,7 +1756,7 @@ function renderMeld() {
     const m = lijst[+b.dataset.mi]; zien(); meldOpen = false; renderMeld();
     cur = m.f.id; renderCamps(); renderCtl();
     if (!isKlant() && m.soort === "chg") { setTab("studio"); return; }
-    if (m.P === "teksten") { const e = [...(S.tlog || [])].reverse().find(z => z.fid === m.f.id); if (e && e.id) dcoGaNaar(m.f, e.soort === "kop" ? "dco" : "dcoDat", e.id); setTab("dco"); window.scrollTo({top: 0, behavior: "smooth"}); return; }
+    if (m.P === "teksten") { const e = [...(S.tlog || [])].reverse().find(z => z.fid === m.f.id); if (e && e.id) dcoGaNaar(m.f, e.soort === "kop" ? "dco" : "dcoDat", e.id); dcoModus = "keur"; setTab("dco"); window.scrollTo({top: 0, behavior: "smooth"}); return; }
     okSub = m.P; setTab("ok"); window.scrollTo({top: 0, behavior: "smooth"});
   }));
 }
@@ -1863,7 +1870,8 @@ $("#aiGo").addEventListener("click", aiVoorstel);
 const PLATDEST = {
   feed:   {kanaal: "Meta", plaats: "Facebook en Instagram feed", code: "META-FEED"},
   story:  {kanaal: "Meta", plaats: "Facebook en Instagram Stories en Reels", code: "META-STORY"},
-  google: {kanaal: "Google", plaats: "Demand Gen: YouTube, Discover en Gmail", code: "GOOGLE-DG"}
+  google: {kanaal: "Google", plaats: "Demand Gen: YouTube, Discover en Gmail", code: "GOOGLE-DG"},
+  extra:  {kanaal: "Meerdere", plaats: "Extra formaten, zelf in te zetten", code: "EXTRA"}
 };
 const LOCCODE = o => o.toUpperCase();
 const doelgroep = (L, o) => o === "nl" ? "Nederland, Nederlandstalig" : L === "NL" ? "België, Nederlandstalig (Vlaanderen en Brussel)" : "Belgique, francophone (Wallonie et Bruxelles)";
@@ -2077,7 +2085,7 @@ function renderPlan() {
     toast("Toegepast: plaatsingen, talen, markten, beelden, teksten en campagnenamen volgen nu het mediaplan.");
   });
 }
-const platsFor = f => { const P = S.planIn; return P && P.toegepast && P.films[f.id] ? PK.filter(k => P.films[f.id].plats[k]) : PK; };
+const platsFor = f => { const P = S.planIn; return P && P.toegepast && P.films[f.id] ? PKV().filter(k => P.films[f.id].plats[k] || k === "extra") : PKV(); };
 const planVan = (f, P) => { const x = S.planIn; return x && x.toegepast && x.films[f.id] && x.films[f.id].plats[P] ? x.films[f.id].plats[P] : null; };
 $("#planKies").addEventListener("click", e => { e.stopPropagation(); $("#planFile").click(); });
 $("#planFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) leesBestand(f); e.target.value = ""; });
@@ -2111,7 +2119,7 @@ document.addEventListener("click", e => {
   toast(`Ingepland via Zernio: ${n} creatives naar Meta en Google.`);
 });
 function utm(f, P, fk, L, loc) {
-  const source = P === "google" ? "google" : "meta", medium = P === "google" ? "demand_gen" : "paid_social";
+  const source = P === "google" ? "google" : P === "extra" ? (fk === "16:9" ? "youtube" : "pinterest") : "meta", medium = P === "google" ? "demand_gen" : P === "extra" ? "extra_format" : "paid_social";
   const campaign = adsetNaam(f, P, L, loc).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
   const content = [f.kop, f.sub, f.label, f.beeld || "pack", fk.replace(":", "x"), L].map(x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, "")).join("_");
   return {source, medium, campaign, content, qs: `utm_source=${source}&utm_medium=${medium}&utm_campaign=${campaign}&utm_content=${content}`};
@@ -2120,7 +2128,7 @@ function utm(f, P, fk, L, loc) {
 
 /* bulk: alle goedgekeurde creatives van alle campagnes, per map */
 const okBestanden = () => okLijst().reduce((n, [f, fk]) => n + platsFor(f).filter(P => PLAT[P].fks.includes(fk)).length, 0);
-const okLijst = () => S.films.flatMap(f => okCombos(f).flatMap(x => FKEYS.filter(fk => platsFor(f).some(P => PLAT[P].fks.includes(fk))).map(fk => [x.v, fk, x.L, x.key])));
+const okLijst = () => S.films.flatMap(f => okCombos(f).flatMap(x => ALLFK().filter(fk => platsFor(f).some(P => PLAT[P].fks.includes(fk))).map(fk => [x.v, fk, x.L, x.key])));
 document.addEventListener("click", e => {
   if (!e.target.closest("#zipOk")) return;
   const l = okLijst(); if (!l.length) return;
@@ -2541,23 +2549,25 @@ function renderRes() {
     <div class="rgrid" style="margin-top:16px"><div class="card"><h3>Wat we leren</h3><ul class="learn note">${learn}</ul><button class="btn sm" id="resAi">Laat de AI nieuwe varianten maken op basis van de winnaars</button> <button class="btn sm line" id="resSug">Bekijk de suggesties</button></div>
       <div class="card"><h3>Zo weten we wat werkt</h3><p class="note">Elke ad krijgt UTM-tags met zijn bouwstenen. Ze staan ook in het overzicht van elke export, dus het werkt evengoed als je zelf doorpusht.</p><pre class="json">${esc(u.qs.replace(/&/g, "\n&"))}</pre></div></div>`;
   $("#resSug").addEventListener("click", () => setTab("sug"));
-  $("#resAi").addEventListener("click", () => { setTab("dco"); setTimeout(() => { const a = $("#aiGo"); if (a) a.scrollIntoView({behavior: "smooth", block: "center"}); }, 120); });
+  $("#resAi").addEventListener("click", () => { dcoModus = "maak"; setTab("dco"); setTimeout(() => { const a = $("#aiGo"); if (a) a.scrollIntoView({behavior: "smooth", block: "center"}); }, 120); });
 }
 /* ---------- tabs ---------- */
-const TABS = {uren:["Agent hours","Hoe lang onze agents per taak werkten, opgeteld per campagne, met de kosten van tokens en credits apart. Enkel zichtbaar voor iO."], sug:["Suggesties","Wat we aan de assets kunnen veranderen, op basis van learnings die terugkomen over campagnes heen. Eén klik maakt een nieuwe variant, die eerst langs goedkeuring gaat."], res:["Resultaten","Wat werkt per bouwsteen. Elke ad krijgt UTM-tags met zijn bouwsteen-ID's, zodat we per kop, beeld en keurmerk zien wat scoort."], plan:["Mediaplan","Laad het mediaplan in zoals het is. De tool leest plaatsingen, looptijd, budget, talen, markten en naamgeving, en stuurt daarmee de rest aan."], studio:["Assets","Eén vast Gazelle-template. Pas de velden aan en alle formaten en talen bouwen live mee."], ok:["Goedkeuren","Gazelle keurt per platform goed of vraagt een aanpassing. iO maakt een nieuwe versie en de vorige blijven bewaard."], dco:["DCO","Koppen, subregels, keurmerken en beelden uit hetzelfde template: honderden varianten, per bouwsteen goedgekeurd, over Meta en Google."], lok:["Lokalisatie","Per model: dezelfde ad voor Nederland en België, in het Nederlands en het Frans. Eén invoer, alles bouwt mee."], merk:["Merk","Wat vastligt in het template: logo, kleuren, fonts en regels. Aan te vullen door iO en Gazelle."], fmt:["Formaten","De formaten die Gazelle vandaag gebruikt op Meta, plus het liggende formaat voor Google Demand Gen."], audit:["Audit","Wat Gazelle vandaag laat lopen op Meta, Google en LinkedIn, als basis voor dit template."]};
+const TABS = {uren:["Agent hours","Hoe lang onze agents per taak werkten, opgeteld per campagne, met de kosten van tokens en credits apart. Enkel zichtbaar voor iO."], sug:["Suggesties","Wat we aan de assets kunnen veranderen, op basis van learnings die terugkomen over campagnes heen. Eén klik maakt een nieuwe variant, die eerst langs goedkeuring gaat."], res:["Resultaten","Wat werkt per bouwsteen. Elke ad krijgt UTM-tags met zijn bouwsteen-ID's, zodat we per kop, beeld en keurmerk zien wat scoort."], plan:["Mediaplan","Laad het mediaplan in zoals het is. De tool leest plaatsingen, looptijd, budget, talen, markten en naamgeving, en stuurt daarmee de rest aan."], studio:["Assets","Eén vast Gazelle-template. Pas de velden aan en alle formaten en talen bouwen live mee."], ok:["Goedkeuren","Gazelle keurt per platform goed of vraagt een aanpassing. iO maakt een nieuwe versie en de vorige blijven bewaard."], dco:["DCO","Hier maakt iO de bouwstenen: koppen, subregels, keurmerken en beelden uit hetzelfde template. Goedkeuren gebeurt per bouwsteen, bij Goedkeuren."], lok:["Lokalisatie","Per model: dezelfde ad voor Nederland en België, in het Nederlands en het Frans. Eén invoer, alles bouwt mee."], merk:["Merk","Wat vastligt in het template: logo, kleuren, fonts en regels. Aan te vullen door iO en Gazelle."], fmt:["Formaten","De formaten die Gazelle vandaag gebruikt op Meta, plus het liggende formaat voor Google Demand Gen."], audit:["Audit","Wat Gazelle vandaag laat lopen op Meta, Google en LinkedIn, als basis voor dit template."]};
 const KLANT_TABS = ["ok","dco"];
+let dcoModus = "maak"; // DCO-tab: iO maakt bouwstenen; via Goedkeuren keurt Gazelle ze goed
+const dcoKeur = () => isKlant() || dcoModus === "keur";
 function setTab(t) {
   if (isKlant() && !KLANT_TABS.includes(t)) t = "ok";
-  tab = t;
+  tab = t; const keur = t === "dco" && dcoKeur();
   document.querySelectorAll(".nav [data-t]").forEach(b => b.hidden = isKlant() && b.dataset.t !== "ok");
-  document.querySelectorAll(".nav [data-t]").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t || (isKlant() && t === "dco" && b.dataset.t === "ok")));
+  document.querySelectorAll(".nav [data-t]").forEach(b => b.setAttribute("aria-selected", b.dataset.t === (keur ? "ok" : t)));
   for (const k of Object.keys(TABS)) $("#p-" + k).hidden = k !== t;
-  $("#vTitle").textContent = isKlant() ? "Goedkeuren" : TABS[t][0]; $("#vSub").textContent = isKlant() ? "Per campagne keur je elk platform goed, plus één keer de DCO-varianten. Al de rest doet iO." : TABS[t][1];
+  $("#vTitle").textContent = isKlant() || keur ? "Goedkeuren" : TABS[t][0]; $("#vSub").textContent = isKlant() ? "Per campagne keur je elk platform goed, plus één keer de DCO-varianten. Al de rest doet iO." : keur ? TABS.ok[1] : TABS[t][1];
   if (t === "dco") okSub = "teksten"; else if (t === "ok" && okSub === "teksten") okSub = "overzicht";
   renderAll();
   if (location.hash.slice(1) !== t) history.replaceState(null, "", "#" + t);
 }
-document.querySelectorAll(".nav [data-t]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.t)));
+document.querySelectorAll(".nav [data-t]").forEach(b => b.addEventListener("click", () => { if (b.dataset.t === "dco") dcoModus = "maak"; setTab(b.dataset.t); }));
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS[h] && h !== tab) setTab(h); });
 function renderAll() {
   merkLaad();
