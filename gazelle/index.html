@@ -652,6 +652,19 @@ body{padding-bottom:44px}
 .mpaddrow{border:1px dashed var(--line2);background:transparent;border-radius:14px;padding:14px;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 .mpaddrow b{font-size:18px;font-weight:400}.mpaddrow:hover{border-color:var(--accent);color:var(--ink)}
 </style>
+<style>
+.mpcopy h5{grid-column:1 / -1;margin:8px 0 0;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.mpcpt{grid-column:1 / -1;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+<style>
+#mpBuild select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px;padding-right:30px}
+#mpBuild select.leeg{color:var(--muted);border-color:var(--warn)}
+.mpvi{grid-template-columns:72px minmax(0,1fr);position:relative;align-items:start}
+.mpvi img{width:72px;height:96px}
+.mpvi>div{min-width:0}.mpvi>div>b{display:block;padding-right:34px}.mpvi>div>small{padding-right:34px}
+.mpvi select{margin-top:6px;height:34px;width:100% !important;max-width:none}
+.mpvi [data-vdel]{position:absolute;top:8px;right:8px;width:28px;height:28px;padding:0;display:grid;place-items:center}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1024,7 +1037,7 @@ function textsFor(f, L) {
   const D = S.dict;
   const loc = L === "FR" ? "be" : (f.loc || dcoAx(f, "dcoLoc")[0] || "nl");
   const kop = (f.kopEigen && f.kopEigen[L]) ? f.kopEigen[L] : ((D.kop[f.kop] || D.kop.proefrit)[L]);
-  const sub = ((D.sub[f.sub] || D.sub.winkel)[L]).replace("{m}", (f.mreg && f.mreg[L]) || f.naam).replace("{n}", WINKELS[loc]);
+  const sub = (f.subEigen && f.subEigen[L]) ? f.subEigen[L] : ((D.sub[f.sub] || D.sub.winkel)[L]).replace("{m}", (f.mreg && f.mreg[L]) || f.naam).replace("{n}", WINKELS[loc]);
   return {kop, sub, kw: f.label === "geen" ? "" : LABELS[f.label], loc};
 }
 function loadImg(f) {
@@ -1439,7 +1452,7 @@ const PLAT = {
   google: {naam: "Google Demand Gen", fks: ["1.91:1","1:1","4:5"], sub: "YouTube, Discover en Gmail, beeld-assets"}
 };
 const PK = Object.keys(PLAT);
-const SNAPKEYS = ["kop","kopEigen","sub","label","bg","beeld"];
+const SNAPKEYS = ["kop","kopEigen","sub","subEigen","label","bg","beeld"];
 const snap = f => JSON.parse(JSON.stringify(Object.fromEntries(SNAPKEYS.map(k => [k, f[k]]))));
 const okKey = (fid, P) => fid + "|" + P;
 const KL = "Gazelle · marketing", IO = "iO · Arne";
@@ -1490,7 +1503,7 @@ function tagHtml(s) { const [c, t] = STATUS[s]; return `<span class="tag ${c}"><
 function subnav(sel) {
   const f = film();
   const item = (k, naam, s) => `<button class="pt" data-sub="${k}" aria-pressed="${sel === k}"><span>${naam}</span>${s ? `<i class="dot ${s}"></i>` : ""}</button>`;
-  return `<div class="subnav">${item("overzicht", "Alle campagnes")}<span class="sep"></span>${platsFor(f).map(P => item(P, PLAT[P].naam, effS(okState(f.id, P).s))).join("")}${item("teksten", "DCO-varianten", tekstStand(f).s)}<span class="sep"></span>${item("talen", "Vertalingen")}</div>`;
+  return `<div class="subnav">${item("overzicht", "Alle campagnes")}<span class="sep"></span>${platsFor(f).map(P => item(P, PLAT[P].naam, effS(okState(f.id, P).s))).join("")}${item("teksten", "DCO-varianten", tekstStand(f).s)}<span class="sep"></span>${item("talen", "Teksten per taal")}</div>`;
 }
 function bindSubnav(root) { root.querySelectorAll("[data-sub]").forEach(b => b.addEventListener("click", () => { okSub = b.dataset.sub; if (okSub === "teksten") setTab("dco"); else { if (tab !== "ok") setTab("ok"); else renderOk(); } })); }
 const marktTxt = f => dcoAx(f, "dcoLoc").map(o => LOCNAAM[o]).join(" en ") + " · " + langsVan(f).join(" en ");
@@ -1504,12 +1517,14 @@ function vertaalHtml() {
       <div>${klant ? `<span class="vtnl">${esc(e[vtTaal] || "")}</span>` : `<input data-vt="${soort}" data-vk="${esc(key)}" value="${esc(e[vtTaal] || "")}" aria-label="Vertaling ${taalNaam(vtTaal)}">`}</div></div>`; };
   const gebruik = soort => { const m = {}; S.films.filter(g => langsVan(g).includes(vtTaal)).forEach(g => dcoAx(g, soort === "kop" ? "dco" : "dcoDat").forEach(k => (m[k] = m[k] || []).push(g))); return m; };
   const thumbs = S.films.filter(g => langsVan(g).includes(vtTaal)).map(g => pvThumb(pv(g, {}, "4:5", {}, `${g.naam} · ${taalNaam(vtTaal)}`, vtTaal), 92, esc(g.naam))).join("");
-  return `<div class="card"><div class="toolbar"><div><h3>Vertalingen nakijken</h3><div class="note">Alle teksten in één taal, naast het Nederlands. Pas je een vertaling aan, dan staat ze meteen goed in elke ad, elk formaat en elke campagne die ze gebruikt.</div></div>
+  return `<div class="card"><div class="toolbar"><div><h3>Teksten per taal nakijken</h3><div class="note">Alle teksten in één taal naast het Nederlands: eerst wat de klant aanleverde via het mediaplan, daarna de vaste teksten. Een aanpassing staat meteen goed in elke ad en elk formaat die de tekst gebruikt.</div></div>
     ${talen.length > 1 ? `<div class="seg two inl" role="group">${talen.map(L => `<button data-vtl="${L}" aria-pressed="${L === vtTaal}">${taalNaam(L)}</button>`).join("")}</div>` : `<span class="tag">${taalNaam(vtTaal)}</span>`}</div>
     <div class="vtads">${thumbs}</div>
-    <div class="vtlist">${Object.entries(gebruik("kop")).map(([k, gs]) => rij("kop", k, gs)).join("")}${Object.entries(gebruik("sub")).map(([k, gs]) => rij("sub", k, gs)).join("")}</div>
+    <div class="vtlist">${S.films.filter(g => langsVan(g).includes(vtTaal) && ((g.kopEigen && g.kopEigen[vtTaal]) || (g.subEigen && g.subEigen[vtTaal]))).flatMap(g => [["kop", "Kop", g.kopEigen], ["sub", "Subregel", g.subEigen]].filter(([, , o]) => o && o[vtTaal]).map(([k, l, o]) => `<div class="vtrow"><div><small>${l} · aangeleverd voor ${esc(g.naam)}</small><span class="vtnl">${esc((o.NL) || "(geen Nederlandse tekst)")}</span></div><em>→</em><div>${klant ? `<span class="vtnl">${esc(o[vtTaal])}</span>` : `<input data-vfe="${esc(g.id)}" data-vfk="${k}" value="${esc(o[vtTaal])}">`}</div></div>`)).join("")}${Object.entries(gebruik("kop")).map(([k, gs]) => rij("kop", k, gs)).join("")}${Object.entries(gebruik("sub")).map(([k, gs]) => rij("sub", k, gs)).join("")}</div>
     <p class="note" style="margin:12px 0 0">{m} wordt de modelnaam, {n} het aantal winkels in die markt.</p></div>`;
 }
+document.addEventListener("change", e => { const t = e.target; if (!t.dataset || !t.dataset.vfe) return; const g = S.films.find(x => x.id === t.dataset.vfe); if (!g) return;
+  const o = t.dataset.vfk === "kop" ? (g.kopEigen = g.kopEigen || {NL: "", FR: ""}) : (g.subEigen = g.subEigen || {}); o[vtTaal] = t.value.trim(); save(); renderAll(); toast(`Tekst aangepast voor ${g.naam}.`); });
 document.addEventListener("change", e => { const t = e.target; if (!t.dataset || !t.dataset.vt) return;
   const e1 = S.dict[t.dataset.vt][t.dataset.vk]; e1[vtTaal] = t.value.trim(); CUSTOM()[t.dataset.vt][t.dataset.vk] = e1; save(); renderAll(); toast("Vertaling aangepast in alle ads die ze gebruiken."); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-vtl]"); if (!b) return; vtTaal = b.dataset.vtl; renderOk(); });
@@ -1792,6 +1807,7 @@ function leesTabel(rows, tab) {
     const rij = {film: g("film"), kanaal: g("kanaal"), plaatsing: g("plaatsing"), start: datum(g("start")), einde: datum(g("einde")), budget: getal(g("budget")), talen: talenVan(g("taal")), vest: vestVan(g("regio")), doelgroep: String(g("doelgroep") || "").trim(), naam: String(g("naam") || "").trim()};
     const f = filmVan(rij.film), P = platVan(rij.kanaal, rij.plaatsing);
     if (!f || !P || P === "video") { onbekend.push({tab, film: String(rij.film || "").trim(), rij: r.filter(c => String(c ?? "").trim()).join(" · "), waarom: !f ? `model "${rij.film || "leeg"}" niet gevonden` : P === "video" ? "video: dit template maakt statics" : `kanaal "${[rij.kanaal, rij.plaatsing].filter(Boolean).join(" ") || "leeg"}" niet herkend`}); continue; }
+    rij.teksten = {}; (rows[hi] || []).forEach((h, j) => { const m = String(h || "").trim().match(/^(kop|subregel) in beeld\s*\(([a-z]{2,3})\)$/i); const v = String(r[j] ?? "").trim(); if (m && v) { const L = m[2].toUpperCase(); (rij.teksten[L] = rij.teksten[L] || {})[m[1].toLowerCase() === "kop" ? "kop" : "sub"] = v; } });
     const vs = String(g("vis") || "").trim(); rij.vis = vs ? vs.split(/[,;]/).flatMap(x => x.split("+")).map(x => x.trim().toUpperCase()).filter(Boolean) : []; rij.samen = /\+/.test(vs);
     regels.push({...rij, fid: f.id, P});
   }
@@ -1813,7 +1829,8 @@ function verwerkPlan(tabs, bron) {
   const best = delen.find(d => d.regels.length) || delen[0] || {map: {}, kop: []};
   const films = {};
   for (const r of regels) {
-    const x = films[r.fid] = films[r.fid] || {plats: {}, talen: new Set(), vest: new Set(), budget: 0, start: null, einde: null, doel: new Set(), naam: ""};
+    const x = films[r.fid] = films[r.fid] || {plats: {}, talen: new Set(), vest: new Set(), budget: 0, start: null, einde: null, doel: new Set(), naam: "", teksten: {}};
+    Object.entries(r.teksten || {}).forEach(([L, t]) => { const o = x.teksten[L] = x.teksten[L] || {}; if (t.kop && !o.kop) o.kop = t.kop; if (t.sub && !o.sub) o.sub = t.sub; });
     const p = x.plats[r.P] = x.plats[r.P] || {budget: 0, start: null, einde: null, naam: "", doel: new Set(), vis: [], samen: false};
     (r.vis || []).forEach(c => { if (!p.vis.includes(c)) p.vis.push(c); }); if (r.samen) p.samen = true;
     p.budget += r.budget; x.budget += r.budget;
@@ -1824,7 +1841,7 @@ function verwerkPlan(tabs, bron) {
     if (r.naam) p.naam = r.naam;
   }
   const out = {};
-  for (const [fid, x] of Object.entries(films)) out[fid] = {plats: Object.fromEntries(PK.filter(P => x.plats[P]).map(P => [P, {...x.plats[P], doel: [...x.plats[P].doel]}])), talen: [...x.talen], vest: [...x.vest], budget: x.budget, start: x.start, einde: x.einde, doel: [...x.doel]};
+  for (const [fid, x] of Object.entries(films)) out[fid] = {plats: Object.fromEntries(PK.filter(P => x.plats[P]).map(P => [P, {...x.plats[P], doel: [...x.plats[P].doel]}])), talen: [...x.talen], vest: [...x.vest], budget: x.budget, start: x.start, einde: x.einde, doel: [...x.doel], teksten: x.teksten};
   S.planIn = {bron, t: Date.now(), rijen: regels.length + onbekend.length, map: best.map, kop: best.kop || [], tabs: delen.map(d => d.tab), films: out, onbekend, toegepast: false};
   save(); renderPlan();
 }
@@ -1893,7 +1910,7 @@ function renderPlan() {
       const src = uploaded[f.id] || IMGS[f.id] || f.src, eigen = !!uploaded[f.id];
       return `<div class="card pfilm" data-ka="${esc(f.id)}"><div class="ph"><h3>${esc(f.naam)}</h3><span class="note">${esc(x.vest.map(v => LOCNAAM[v]).join(" en "))}</span></div>
         <div class="ka">${src ? `<img src="${src}" alt="Packshot ${esc(f.naam)}" style="object-fit:contain;background:${f.bg === "khaki" ? KHAKI : MINT}">` : `<div class="kaleeg">Geen beeld</div>`}<div class="kat">${src ? `<span class="tag ok"><span class="d"></span>Packshot aanwezig</span><small>${eigen ? "Ingeladen in de tool" : "Gevonden in de map"} · Gazelle › Packshots › ${esc(f.naam)}</small>` : `<span class="tag warn"><span class="d"></span>Packshot ontbreekt</span><small>Sleep het beeld hierheen, of zet het in de map Gazelle › Packshots › ${esc(f.naam)}</small>`}</div><button class="btn sm ${src ? "ghost" : ""}" data-kaup="${esc(f.id)}">${src ? "Vervangen" : "Packshot inladen"}</button></div>
-        <div class="kv"><span>Looptijd <b>${d(x.start)} tot ${d(x.einde)}</b></span><span>Budget <b>${eur(x.budget)}</b></span><span>Talen <b>${x.talen.join(" en ") || "niet vermeld"}</b></span><span>Markten <b>${x.vest.map(v => LOCNAAM[v]).join(", ") || "niet vermeld"}</b></span><span>Doelgroep <b>${esc(x.doel.join(", ") || "niet vermeld")}</b></span></div>
+        <div class="kv"><span>Looptijd <b>${d(x.start)} tot ${d(x.einde)}</b></span><span>Budget <b>${eur(x.budget)}</b></span><span>Talen <b>${x.talen.join(" en ") || "niet vermeld"}</b></span><span>Markten <b>${x.vest.map(v => LOCNAAM[v]).join(", ") || "niet vermeld"}</b></span><span>Doelgroep <b>${esc(x.doel.join(", ") || "niet vermeld")}</b></span><span>Teksten in beeld <b>${(() => { const T = x.teksten || {}, tl = x.talen.length ? x.talen : ["NL"]; const ok = tl.filter(L => T[L] && T[L].kop), mis = tl.filter(L => !(T[L] && T[L].kop)); return ok.length ? `${ok.join(", ")} aangeleverd${mis.length ? `, ${mis.join(", ")} ontbreekt` : ""}` : "nog niet aangeleverd"; })()}</b></span></div>
         <div class="scroll"><table class="plan"><thead><tr><th>Platform</th><th>Formaten</th><th>Looptijd</th><th class="num">Budget</th><th class="num">Aandeel</th><th>Beelden</th><th>Campagnenaam</th></tr></thead><tbody>${Object.entries(x.plats).map(([pk, p]) => `<tr><td><b>${PLAT[pk].naam}</b></td><td>${PLAT[pk].fks.join(", ")}</td><td>${d(p.start)} tot ${d(p.einde)}</td><td class="num">${eur(p.budget)}</td><td class="num">${x.budget ? Math.round(p.budget / x.budget * 100) : 0}%</td><td>${planVis(p)}</td><td><code>${esc(p.naam || "niet vermeld")}</code></td></tr>`).join("")}</tbody></table></div></div>`; }).join("") +
     (nieuwL.length ? `<div class="card" style="margin-bottom:16px"><div class="ph"><h3>Nieuw in het mediaplan</h3><span class="tag warn"><span class="d"></span>${nieuwL.length} ${nieuwL.length === 1 ? "model" : "modellen"} zonder campagne</span></div><p class="note" style="margin-top:0">Deze modellen staan in het plan maar nog niet in de tool. Sleep de packshot erop: de tool maakt de campagne aan en leest het plan opnieuw.</p>${nieuwL.map(n => `<div class="ka nw" data-nieuw="${esc(n)}"><div class="kaleeg">Geen beeld</div><div class="kat"><b>${esc(n)}</b><small>Sleep de packshot hierheen, of zet ze in de map Gazelle › Packshots › ${esc(n)}</small></div><button class="btn sm" data-nwup="${esc(n)}">Packshot inladen</button></div>`).join("")}</div>` : "") +
     (restL.length ? `<div class="card"><div class="ph"><h3>Niet herkend</h3></div><p class="note" style="margin-top:0">Deze rijen gebruikt de tool niet. Video en kanalen zonder template horen hier thuis: die maakt het team apart.</p><div class="scroll"><table class="plan"><thead><tr><th>Rij</th><th>Waarom</th></tr></thead><tbody>${restL.map(u => `<tr><td>${esc(u.rij)}</td><td>${esc(u.waarom)}</td></tr>`).join("")}</tbody></table></div></div>` : "");
@@ -1919,11 +1936,14 @@ function renderPlan() {
     vk.addEventListener("click", () => fi.click()); fi.addEventListener("change", () => neem([...fi.files])); dropOp2($("#visMis"), neem); }
   const ap = $("#planApply"); if (ap) ap.addEventListener("click", () => {
     for (const [id, x] of Object.entries(P.films)) { const f = S.films.find(z => z.id === id); if (!f) continue; if (x.vest.length) f.dcoLoc = x.vest; if (x.talen.length) f.dcoLangs = x.talen;
+      for (const [soort, ax, veld] of [["kop", "dco", "kop"], ["sub", "dcoDat", "sub"]]) { const T = x.teksten || {}; if (!Object.values(T).some(t => t[veld])) continue;
+        const key = "lev_" + f.id, oud = S.dict[soort][f[soort]] || {}, e1 = {}; ["NL", "FR", ...Object.keys(T)].forEach(L => { e1[L] = (T[L] && T[L][veld]) || oud[L] || (T.NL && T.NL[veld]) || ""; });
+        S.dict[soort][key] = e1; CUSTOM()[soort][key] = e1; f[soort] = key; f[ax] = [key, ...dcoAx(f, ax).filter(k => k !== key)]; }
       const codes = [...new Set(Object.values(x.plats).flatMap(p => p.vis || []))], V = mp().vis;
       const opts = codes.map(c => { const v = V.find(y => y.code === c); if (!v || !v.src) return null; const bn = u => String(u || "").split("/").pop(); if (v.src === IMGS[f.id] || (v.soort === "Packshot" && bn(IMGS[f.id]) && v.naam === bn(IMGS[f.id]))) return "pack"; if (v.src === FOTOS[f.id] || (bn(FOTOS[f.id]) && v.naam === bn(FOTOS[f.id]))) return "foto"; return "vis:" + c; }).filter(Boolean);
       if (opts.length) { f.dcoImg = [...new Set(opts)]; f.beeld = f.dcoImg[0]; } }
     P.toegepast = true; save(); renderPlan(); renderCamps(); okBadge();
-    toast("Toegepast: plaatsingen, talen, markten, beelden en campagnenamen volgen nu het mediaplan.");
+    toast("Toegepast: plaatsingen, talen, markten, beelden, teksten en campagnenamen volgen nu het mediaplan.");
   });
 }
 const platsFor = f => { const P = S.planIn; return P && P.toegepast && P.films[f.id] ? PK.filter(k => P.films[f.id].plats[k]) : PK; };
@@ -2008,6 +2028,8 @@ const MP0 = () => { const s = "2027-03-01", e = "2027-03-31";
       {id: "r2", model: "Eclipse C380", kanaal: "Meta", pl: "Stories & Reels", fase: "aw", start: s, einde: e, budget: 3000, dg: "Forenzen 30-55", copy: {}},
       {id: "r3", model: "Eclipse C380", kanaal: "Google", pl: "Demand Gen", fase: "tr", start: s, einde: e, budget: 4000, dg: "In-market e-bike", copy: {}}]}; };
 const SOORTEN = ["Packshot", "Sfeerbeeld", "Lifestyle", "Detail"];
+const BEELDTXT = [["bk", "Kop in beeld", 40], ["bs", "Subregel in beeld", 60]];
+const mpCp = (r, L) => { if (!r.copy || typeof r.copy !== "object") r.copy = {}; if (Object.values(r.copy).some(v => typeof v === "string")) r.copy = {NL: {...r.copy}}; return r.copy[L] = r.copy[L] || {}; };
 const mpOpts = P => { P.talenOpts = P.talenOpts || ["NL", "FR", "EN", "DE"]; P.marktOpts = P.marktOpts || ["Nederland", "België", "Duitsland"]; P.talen.forEach(t => P.talenOpts.includes(t) || P.talenOpts.push(t)); P.markten.forEach(t => P.marktOpts.includes(t) || P.marktOpts.push(t)); };
 const mpVisCode = (P, model) => { const pre = mpCode(model).replace(/ /g, "").slice(0, 3) || "VIS"; let i = 1; while (P.vis.some(v => v.code === `${pre}-${String(i).padStart(2, "0")}`)) i++; return `${pre}-${String(i).padStart(2, "0")}`; };
 const mp = () => { const P = S.mp || (S.mp = MP0());
@@ -2023,8 +2045,9 @@ function mpVerw(r, P) { const F = FASES[r.fase], spec = (MPK[r.kanaal] || {})[r.
   return F && x ? {n: F.f(+r.budget || 0, x), res: F.res, rate: x, rn: F.r} : null; }
 function mpCheck(P) { const w = [], tot = P.rijen.reduce((a, r) => a + (+r.budget || 0), 0);
   if (P.mbudget && tot > P.mbudget) w.push(`Ingepland budget is € ${Math.round(tot - P.mbudget).toLocaleString("nl-BE")} hoger dan het mediabudget.`);
+  const open = P.vis.filter(v => !v.model || !v.soort); if (open.length) w.push(`Beelden ${open.map(v => v.code).join(", ")}: kies nog het model en de soort.`);
   const nt = P.talen.filter(t => !["NL", "FR"].includes(t)), nm = P.markten.filter(m => !["Nederland", "België"].includes(m));
-  if (nt.length || nm.length) w.push(`Nog niet in deze versie: ${[...nt, ...nm].join(", ")}. In de echte tool vertaalt de AI automatisch en leest hij de marktgegevens uit het merkprofiel. Deze versie bouwt enkel Nederlands en Frans, Nederland en België.`);
+  if (nt.length || nm.length) w.push(`Nog niet in deze versie: ${[...nt, ...nm].join(", ")}. De teksten in die taal levert de klant aan via het mediaplan; marktgegevens zoals het aantal winkels komen uit het merkprofiel. Deze versie bouwt de ads enkel in het Nederlands en Frans, voor Nederland en België.`);
   P.rijen.forEach((r, i) => { const n = `Rij ${i + 1}`;
     if (!r.model) w.push(`${n}: geen model gekozen.`); else if (!S.films.some(f => f.naam === r.model)) w.push(`${n}: ${r.model} is een nieuw model. Na "Gebruiken in de tool" maak je het aan door de packshot erop te slepen.`);
     if (!r.kanaal || !r.pl) w.push(`${n}: kanaal of plaatsing ontbreekt.`); else if (mpSpec(r).eigen) w.push(`${n}: ${r.kanaal} · ${r.pl} is nieuw. Vul de formaten in; het team maakt deze assets apart tot er een template is.`); if (!(+r.budget > 0)) w.push(`${n}: geen budget.`);
@@ -2034,18 +2057,20 @@ function mpCheck(P) { const w = [], tot = P.rijen.reduce((a, r) => a + (+r.budge
     if (spv.tpl && r.samen && nv > 1) w.push(`${n}: ${nv} beelden samen in één ad, maar het template heeft één beeldvak. Kies "aparte varianten" of een carrouseltemplate.`);
     (r.vis || []).forEach(c => { const v = P.vis.find(x => x.code === c); if (v && v.model !== r.model) w.push(`${n}: beeld ${c} hoort bij ${v.model}, niet bij ${r.model}.`); });
     if (!mpVerw(r, P)) w.push(`${n}: geen benchmark voor ${r.kanaal} in fase ${FASES[r.fase].naam}, dus geen verwacht resultaat.`);
-    const sp = mpSpec(r); (sp.copy || []).forEach(([k, l, m]) => { if ((r.copy[k] || "").length > m) w.push(`${n}: ${l.toLowerCase()} is ${(r.copy[k] || "").length} tekens, max ${m}.`); }); });
+    const sp = mpSpec(r); P.talen.forEach(L => { const c = mpCp(r, L); [...BEELDTXT, ...(sp.copy || [])].forEach(([k, l, m]) => { if ((c[k] || "").length > m) w.push(`${n}: ${l.toLowerCase()} (${L}) is ${(c[k] || "").length} tekens, max ${m}.`); }); });
+    if (sp.tpl) { const mis = P.talen.filter(L => !mpCp(r, L).bk); if (mis.length && mis.length < P.talen.length) w.push(`${n}: kop in beeld ontbreekt nog in ${mis.join(", ")}.`); } });
+  if (P.rijen.length && P.rijen.every(r => !P.talen.some(L => (mpCp(r, L).bk || "")))) w.push("Nog geen teksten in beeld ingevuld. Vul ze per taal in bij Teksten, of laat ze leeg als de klant ze later aanlevert.");
   return {w, tot}; }
 function mpAoa(P) { // zelfde kolommen als een aangeleverd mediaplan, zodat de tool het op dezelfde manier leest
-  const cols = ["Model", "Kanaal", "Plaatsing", "Start", "Einde", "Budget (EUR)", "Taal", "Markt", "Doelgroep", "Campagnenaam", "Visual", "Fase", "Formaten", "Verwacht resultaat", "Template", "Primaire tekst", "Kop", "Lange kop", "Beschrijving"];
+  const cols = ["Model", "Kanaal", "Plaatsing", "Start", "Einde", "Budget (EUR)", "Taal", "Markt", "Doelgroep", "Campagnenaam", "Visual", "Fase", "Formaten", "Verwacht resultaat", "Template", ...P.talen.flatMap(L => BEELDTXT.map(([, l]) => `${l} (${L})`)), ...P.talen.flatMap(L => ["Primaire tekst", "Kop", "Lange kop", "Beschrijving"].map(l => `${l} (${L})`))];
   return [[`Mediaplan Koninklijke Gazelle · ${P.naam}`], [], cols, ...P.rijen.map(r => { const v = mpVerw(r, P), sp = mpSpec(r);
-    return [r.model, r.kanaal, r.pl, r.start, r.einde, +r.budget || 0, P.talen.join("/"), P.markten.join(", "), r.dg, mpNaam(r), mpVisStr(r), FASES[r.fase].naam, sp.fk, v ? `${Math.round(v.n)} ${v.res}` : "", sp.tpl ? "Ja" : "Nee, apart door het team", r.copy.prim || "", r.copy.kop || "", r.copy.lkop || "", r.copy.besch || ""]; })]; }
+    return [r.model, r.kanaal, r.pl, r.start, r.einde, +r.budget || 0, P.talen.join("/"), P.markten.join(", "), r.dg, mpNaam(r), mpVisStr(r), FASES[r.fase].naam, sp.fk, v ? `${Math.round(v.n)} ${v.res}` : "", sp.tpl ? "Ja" : "Nee, apart door het team", ...P.talen.flatMap(L => BEELDTXT.map(([k]) => mpCp(r, L)[k] || "")), ...P.talen.flatMap(L => ["prim", "kop", "lkop", "besch"].map(k => mpCp(r, L)[k] || ""))]; })]; }
 const visPad = v => `Beelden/${v.code}_${(v.naam || "beeld").replace(/^[A-Z0-9]{2,6}-\d{1,3}_/i, "").replace(/[^A-Za-z0-9._-]+/g, "-")}`;
 async function visBlob(v) { const src = VFULL[v.code] || v.src; if (!src) return null; try { return await (await fetch(src)).blob(); } catch (e) { return null; } }
 async function mpExcel(P, metBeelden) {
   if (!window.XLSX) { toast("De Excel-schrijver is niet geladen."); return; }
   const wb = XLSX.utils.book_new(), plan = XLSX.utils.aoa_to_sheet(mpAoa(P));
-  plan["!cols"] = [18, 10, 16, 12, 12, 12, 8, 18, 22, 26, 20, 12, 16, 20, 14, 40, 30, 40, 40].map(w => ({wch: w}));
+  plan["!cols"] = [18, 10, 16, 12, 12, 12, 8, 18, 22, 26, 20, 12, 16, 20, 14, ...P.talen.flatMap(() => [28, 34]), ...P.talen.flatMap(() => [40, 30, 40, 40])].map(w => ({wch: w}));
   const br = [["Briefing advertising"], [], ["Klant", "Koninklijke Gazelle"], ["Campagnenaam", P.naam], ["Landingspagina", P.lp], ["Start", P.start], ["Einde", P.einde],
     ["Doel", FASES[P.doel].naam], ["KPI", P.kpi], ["Talen", P.talen.join(", ")], ["Markten", P.markten.join(", ")], ["Leeftijd", P.leeftijd], ["Geslacht", P.geslacht], ["Mediabudget (EUR)", +P.mbudget || 0]];
   const bs = XLSX.utils.aoa_to_sheet(br); bs["!cols"] = [{wch: 22}, {wch: 50}];
@@ -2088,14 +2113,16 @@ function renderMp() {
       <input type="date" data-k="start" value="${esc(r.start)}"><input type="date" data-k="einde" value="${esc(r.einde)}">
       <input type="number" min="0" step="100" data-k="budget" value="${esc(r.budget)}" aria-label="Budget">
       <div class="mpv">${v ? `<b>${nl(v.n)}</b><small>${v.res}</small>` : `<small>geen benchmark</small>`}</div>
-      <div class="mpb"><button class="btn sm ${P.openV === r.id ? "" : "line"}" data-mpvis>Beelden${(r.vis || []).length ? ` · ${r.vis.length}` : ""}</button><button class="btn sm ${open ? "" : "line"}" data-mpcopy>Copy</button><button class="btn sm ghost" data-mpdel aria-label="Rij verwijderen">×</button></div>
+      <div class="mpb"><button class="btn sm ${P.openV === r.id ? "" : "line"}" data-mpvis>Beelden${(r.vis || []).length ? ` · ${r.vis.length}` : ""}</button><button class="btn sm ${open ? "" : "line"}" data-mpcopy>Teksten${P.talen.every(L => mpCp(r, L).bk) ? " ✓" : ""}</button><button class="btn sm ghost" data-mpdel aria-label="Rij verwijderen">×</button></div>
       <div class="mpsub"><span class="tag ${sp.tpl ? "ok" : ""}">${sp.tpl ? "Template" : "Apart door het team"}</span>${sp.eigen ? `<span>Formaten <input data-k="fk" value="${esc(r.fk || "")}" class="mpdg" style="width:150px" placeholder="bv. 1:1, 9:16"></span>` : `<span>${esc(sp.fk)}</span>`}<span>Doelgroep <input data-k="dg" value="${esc(r.dg)}" class="mpdg"></span><span class="mpvc">${(r.vis || []).map(c => { const v = P.vis.find(x => x.code === c); return v ? `<img src="${esc(v.src)}" alt="" title="${esc(c)}">` : ""; }).join("")}${(r.vis || []).length ? `<b>${esc(mpVisStr(r))}</b>` : "geen beeld"}</span><code>${esc(mpNaam(r))}</code></div>
       ${P.openV === r.id ? `<div class="mpvp"><div class="mpvpt"><span class="note">Klik de beelden aan voor deze plaatsing.</span>${(r.vis || []).length > 1 ? `<div class="seg two inl" role="group"><button data-samen="0" aria-pressed="${!r.samen}">Aparte varianten (,)</button><button data-samen="1" aria-pressed="${!!r.samen}">Samen in één ad (+)</button></div>` : ""}</div>
         <div class="mpvg">${[...P.vis].sort((a, b) => (b.model === r.model) - (a.model === r.model)).map(v => `<button class="mpvt${(r.vis || []).includes(v.code) ? " on" : ""}${v.model !== r.model ? " ander" : ""}" data-vk="${esc(v.code)}"><img src="${esc(v.src)}" alt=""><span><b>${esc(v.code)}</b>${esc(v.soort)}</span></button>`).join("")}</div></div>` : ""}
-      ${open ? `<div class="mpcopy">${sp.copy.map(([k, l, m]) => { const t = r.copy[k] || "", over = t.length > m;
-        return `<div class="field"><label>${l} <span class="${over ? "mpover" : ""}">${t.length}/${m}</span></label>${m > 60 ? `<textarea rows="2" data-cp="${k}">${esc(t)}</textarea>` : `<input data-cp="${k}" value="${esc(t)}">`}</div>`; }).join("")}<p class="note">Laat je dit leeg, dan schrijft de AI de copy in de tone of voice van Gazelle. Max 5 varianten per plaatsing.</p></div>` : ""}</div>`; };
+      ${open ? (() => { const L = P.talen.includes(P.cpL) ? P.cpL : P.talen[0], c = mpCp(r, L);
+        const veld = ([k, l, m]) => { const t = c[k] || "", over = t.length > m; return `<div class="field"><label>${l} <span class="${over ? "mpover" : ""}">${t.length}/${m}</span></label>${m > 60 ? `<textarea rows="2" data-cp="${k}" data-cl="${L}">${esc(t)}</textarea>` : `<input data-cp="${k}" data-cl="${L}" value="${esc(t)}">`}</div>`; };
+        return `<div class="mpcopy"><div class="mpcpt">${P.talen.length > 1 ? `<div class="mpchips">${P.talen.map(x => `<button class="mpchip" data-cpl="${esc(x)}" aria-pressed="${x === L}">${esc(x)}${mpCp(r, x).bk ? " ✓" : ""}</button>`).join("")}</div>` : `<span class="tag">${esc(L)}</span>`}<span class="note">Zoals aangeleverd door de klant, per taal.</span></div>
+          ${sp.tpl ? `<h5>In het beeld</h5>${BEELDTXT.map(veld).join("")}` : ""}<h5>Bij de advertentie</h5>${sp.copy.map(veld).join("")}</div>`; })() : ""}</div>`; };
   const bOpen = P.bOpen;
-  c.innerHTML = `<div class="card mpcard"><div class="toolbar"><div><span class="over">Stap 1</span><h3>Briefing</h3><div class="note">Zelfde vragen als het iO-briefingtemplate.</div></div></div>
+  c.innerHTML = `<div class="card mpcard"><div class="toolbar"><div><span class="over">Stap 1</span><h3>Briefing</h3><div class="note">Zelfde vragen als het iO-briefingtemplate.</div></div><button class="btn sm ghost" id="mpLeeg">Leeg beginnen</button></div>
     <div class="mpgrid">
       <div class="field"><label>Campagnenaam</label><input data-b="naam" value="${esc(P.naam)}"></div>
       <div class="field"><label>Landingspagina</label><input data-b="lp" value="${esc(P.lp)}"></div>
@@ -2111,7 +2138,7 @@ function renderMp() {
     </div></div>
   <div class="card mpcard"><div class="toolbar"><div><span class="over">Stap 2</span><h3>Beelden</h3><div class="note">Elk beeld krijgt een code. Die code kies je per plaatsing en gaat mee in de Excel-export, de naamgeving en de UTM-tags.</div></div><button class="btn sm" id="mpVAdd">Beelden toevoegen</button><input type="file" id="mpVF" accept="image/*" multiple hidden></div>
     <div class="mpvlib" id="mpVDrop">${P.vis.map((v, i) => `<div class="mpvi"><img src="${esc(v.src)}" alt="${esc(v.code)}"><div><b>${esc(v.code)}</b><small title="${esc(v.naam)}">${esc(v.naam)}</small>
-      <select data-vi="${i}" data-vf="model">${opt(models.map(m => [m, m]), v.model)}</select><select data-vi="${i}" data-vf="soort">${opt(SOORTEN.map(x => [x, x]), v.soort)}</select></div><button class="btn sm ghost" data-vdel="${i}" aria-label="Beeld verwijderen">×</button></div>`).join("")}
+      <select data-vi="${i}" data-vf="model" class="${v.model ? "" : "leeg"}">${v.model ? "" : '<option value="" selected disabled>Kies het model</option>'}${opt(models.map(m => [m, m]), v.model)}</select><select data-vi="${i}" data-vf="soort" class="${v.soort ? "" : "leeg"}">${v.soort ? "" : '<option value="" selected disabled>Kies de soort</option>'}${opt(SOORTEN.map(x => [x, x]), v.soort)}</select></div><button class="btn sm ghost" data-vdel="${i}" aria-label="Beeld verwijderen">×</button></div>`).join("")}
       <button class="mpvadd" id="mpVAdd2"><b>+</b><span>Sleep beelden hierheen</span></button></div></div>
   <div class="card mpcard"><div class="toolbar"><div><span class="over">Stap 3</span><h3>Plaatsingen</h3><div class="note">Per rij een model, kanaal en plaatsing. Formaten, naamgeving en het verwachte resultaat vult de tool zelf in.</div></div><button class="btn sm" id="mpAdd">Plaatsing toevoegen</button></div>
     <div class="mphead"><span></span><span>Model</span><span>Kanaal</span><span>Plaatsing</span><span>Fase</span><span>Start</span><span>Einde</span><span>Budget</span><span>Verwacht</span><span></span></div>
@@ -2127,6 +2154,11 @@ function renderMp() {
     ${bOpen ? `<div class="scroll"><table class="plan mpbt"><thead><tr><th>Fase</th><th>Meet</th>${["Meta", "Google", "YouTube", "LinkedIn", "TikTok", "Pinterest"].map(x => `<th class="num">${x}</th>`).join("")}</tr></thead><tbody>${Object.entries(FASES).map(([k, F]) => `<tr><td><b>${F.naam}</b></td><td>${F.r}</td>${["Meta", "Google", "YouTube", "LinkedIn", "TikTok", "Pinterest"].map(x => `<td class="num"><input type="number" step="0.01" data-bf="${k}" data-bp="${x}" value="${P.bench[k] && P.bench[k][x] != null ? P.bench[k][x] : ""}" placeholder="n.v.t."></td>`).join("")}</tr>`).join("")}</tbody></table></div>` : ""}
   </div>`;
 }
+function mpRender() { // opnieuw tekenen zonder de focus of de cursor te verliezen
+  const a = document.activeElement, b = $("#mpBuild"); let q = null, pos = null;
+  if (a && b && b.contains(a)) { const d = a.dataset, row = a.closest("[data-mpr]"); pos = a.selectionStart;
+    q = (row ? `[data-mpr="${row.dataset.mpr}"] ` : "") + Object.keys(d).filter(k => !/^(v|vk)$/.test(k) || a.tagName !== "BUTTON").map(k => `[data-${k.replace(/[A-Z]/g, m => "-" + m.toLowerCase())}="${CSS.escape(d[k])}"]`).join("") || null; }
+  renderMp(); if (!q) return; const n = b.querySelector(q); if (n) { n.focus(); try { if (pos != null) n.setSelectionRange(pos, pos); } catch (e) {} } }
 function mpVoegToe(P) { const i = $("#mpBuild").querySelector("[data-addv]"); if (!i) return false; let v = i.value.trim(); if (!v) { i.focus(); return false; }
   const g = i.dataset.addv; if (g === "talen" && v.length <= 3) v = v.toUpperCase(); else v = v.charAt(0).toUpperCase() + v.slice(1);
   const opts = g === "talen" ? P.talenOpts : P.marktOpts; if (!opts.some(x => x.toLowerCase() === v.toLowerCase())) opts.push(v);
@@ -2146,12 +2178,15 @@ document.addEventListener("click", e => {
   else if (e.target.closest("#mpAdd,#mpAdd2")) { const l = P.rijen[P.rijen.length - 1] || {}, m = l.model || film().naam, v = P.vis.find(x => x.model === m && x.soort === "Packshot"); P.rijen.push({id: "r" + Date.now(), model: m, kanaal: "Meta", pl: "Feed", fase: P.doel, start: P.start, einde: P.einde, budget: 1000, dg: l.dg || "", copy: {}, vis: v ? [v.code] : [], samen: false}); }
   else if (r && e.target.closest("[data-mpdel]")) P.rijen = P.rijen.filter(x => x !== r);
   else if (r && e.target.closest("[data-mpcopy]")) P.open = P.open === r.id ? null : r.id;
+  else if (e.target.closest("[data-cpl]")) P.cpL = e.target.closest("[data-cpl]").dataset.cpl;
   else if (r && e.target.closest("[data-mpvis]")) P.openV = P.openV === r.id ? null : r.id;
   else if (r && e.target.closest("[data-vk]")) { const c = e.target.closest("[data-vk]").dataset.vk; r.vis = r.vis || []; r.vis = r.vis.includes(c) ? r.vis.filter(x => x !== c) : [...r.vis, c]; }
   else if (r && e.target.closest("[data-samen]")) r.samen = e.target.closest("[data-samen]").dataset.samen === "1";
   else if (e.target.closest("#mpVAdd,#mpVAdd2")) { $("#mpVF").click(); return; }
   else if (e.target.closest("[data-vdel]")) { const v = P.vis[+e.target.closest("[data-vdel]").dataset.vdel]; P.vis = P.vis.filter(x => x !== v); P.rijen.forEach(x => x.vis = (x.vis || []).filter(c => c !== v.code)); }
   else if (e.target.closest("#mpBT")) P.bOpen = !P.bOpen;
+  else if (e.target.closest("#mpLeeg")) { const vis = P.vis.filter(v => !String(v.src).startsWith("data:")); S.mp = {naam: "", lp: "", start: "", einde: "", doel: "cv", kpi: "", talen: ["NL"], markten: ["Nederland"], leeftijd: "", geslacht: "Alle", mbudget: 0, bench: P.bench, vis,
+      rijen: [{id: "r" + Date.now(), model: "", kanaal: "Meta", pl: "Feed", fase: "cv", start: "", einde: "", budget: 0, dg: "", copy: {}, vis: [], samen: false}]}; save(); renderMp(); toast("Leeg mediaplan. Begin bij de briefing."); return; }
   else if (e.target.closest("#mpBL")) { $("#mpBF").click(); return; }
   else if (e.target.closest("#mpXls")) { mpExcel(P, false); return; }
   else if (e.target.closest("#mpZip")) { mpExcel(P, true); return; }
@@ -2169,22 +2204,24 @@ document.addEventListener("change", async e => {
 });
 document.addEventListener("input", e => mpInput(e, false));
 function mpVisAdd(files) { const P = mp(), m = (P.rijen[0] || {}).model || film().naam; let n = 0; files = files.filter(f => /^image\//.test(f.type)); if (!files.length) return;
-  files.forEach(f => mpThumb(f, (src, w, h, full) => { const code = mpVisCode(P, m); if (full) VFULL[code] = full; P.vis.push({code, model: m, soort: /pack|wit|white/i.test(f.name) ? "Packshot" : "Sfeerbeeld", src, naam: f.name, w, h});
-    if (++n === files.length) { try { save(); } catch (x) { toast("Te veel beelden om in deze browser te bewaren."); } renderMp(); toast(`${n} ${n === 1 ? "beeld" : "beelden"} toegevoegd. Kies het model en de soort per beeld.`); } })); }
+  files.forEach(f => mpThumb(f, (src, w, h, full) => { const code = mpVisCode(P, ""); if (full) VFULL[code] = full; P.vis.push({code, model: "", soort: "", src, naam: f.name, w, h});
+    if (++n === files.length) { try { save(); } catch (x) { toast("Te veel beelden om in deze browser te bewaren."); } renderMp(); toast(`${n} ${n === 1 ? "beeld" : "beelden"} toegevoegd. Kies per beeld het model en de soort.`); } })); }
 document.addEventListener("dragover", e => { const d = e.target.closest && e.target.closest("#mpVDrop"); if (d) { e.preventDefault(); d.classList.add("over"); } });
 document.addEventListener("dragleave", e => { const d = e.target.closest && e.target.closest("#mpVDrop"); if (d) d.classList.remove("over"); });
 document.addEventListener("drop", e => { const d = e.target.closest && e.target.closest("#mpVDrop"); if (!d) return; e.preventDefault(); d.classList.remove("over"); mpVisAdd([...e.dataTransfer.files]); });
 function mpInput(e, hard) {
   const t = e.target; if (!t.closest || !t.closest("#mpBuild")) return; const P = mp();
   if (t.dataset.b) { P[t.dataset.b] = t.type === "number" ? +t.value : t.value; }
-  else if (t.dataset.vf) { P.vis[+t.dataset.vi][t.dataset.vf] = t.value; }
+  else if (t.dataset.vf) { const v = P.vis[+t.dataset.vi], oud = v.code; v[t.dataset.vf] = t.value;
+    if (t.dataset.vf === "model" && /^VIS-/.test(oud)) { v.code = "tmp"; v.code = mpVisCode(P, t.value); if (VFULL[oud]) { VFULL[v.code] = VFULL[oud]; delete VFULL[oud]; } P.rijen.forEach(r => r.vis = (r.vis || []).map(c => c === oud ? v.code : c)); } }
   else if (t.dataset.bf) { P.bench[t.dataset.bf] = P.bench[t.dataset.bf] || {}; if (t.value === "") delete P.bench[t.dataset.bf][t.dataset.bp]; else P.bench[t.dataset.bf][t.dataset.bp] = +t.value; }
   else { const rEl = t.closest("[data-mpr]"); if (!rEl) return; const r = P.rijen.find(x => x.id === rEl.dataset.mpr);
-    if (t.dataset.cp) { r.copy[t.dataset.cp] = t.value; const l = t.previousElementSibling && t.previousElementSibling.querySelector("span"), m = +(l && l.textContent.split("/")[1]); if (l) { l.textContent = `${t.value.length}/${m}`; l.className = t.value.length > m ? "mpover" : ""; } }
+    if (t.dataset.cp) { mpCp(r, t.dataset.cl || "NL")[t.dataset.cp] = t.value; const l = t.previousElementSibling && t.previousElementSibling.querySelector("span"), m = +(l && l.textContent.split("/")[1]); if (l) { l.textContent = `${t.value.length}/${m}`; l.className = t.value.length > m ? "mpover" : ""; } }
     else if (t.dataset.k) { r[t.dataset.k] = t.type === "number" ? +t.value : t.value; if (t.dataset.k === "model" && hard) { r.vis = (r.vis || []).filter(c => (P.vis.find(v => v.code === c) || {}).model === r.model); if (!r.vis.length) { const v = P.vis.find(x => x.model === r.model && x.soort === "Packshot"); if (v) r.vis = [v.code]; } }
     if (t.dataset.k === "kanaal" && hard) r.pl = MPK[r.kanaal] ? (MPK[r.kanaal][r.pl] ? r.pl : Object.keys(MPK[r.kanaal])[0]) : r.pl; } }
   save();
-  if (hard || t.tagName === "SELECT" || t.type === "date") { const a = document.activeElement, id = a && a.dataset ? JSON.stringify(a.dataset) : null; renderMp(); }
+  if (t.dataset.cp && t.tagName !== "SELECT") { if (hard) setTimeout(mpRender, 0); }
+  else if (hard || t.tagName === "SELECT" || t.type === "date") setTimeout(mpRender, 0);
   else if (!t.dataset.cp && !t.list && t.dataset.k !== "fk") { clearTimeout(mpInput.t); mpInput.t = setTimeout(() => { const sel = [t.closest("[data-mpr]") && t.closest("[data-mpr]").dataset.mpr, t.dataset.k || t.dataset.b || t.dataset.bf + t.dataset.bp, t.selectionStart];
       renderMp(); const q = sel[0] ? `[data-mpr="${sel[0]}"] [data-k="${t.dataset.k}"]` : t.dataset.b ? `[data-b="${t.dataset.b}"]` : `[data-bf="${t.dataset.bf}"][data-bp="${t.dataset.bp}"]`;
       const n = $("#mpBuild").querySelector(q); if (n) { n.focus(); try { n.setSelectionRange(sel[2], sel[2]); } catch (x) {} } }, 500); }
@@ -2249,7 +2286,7 @@ const LEARN = [
 const sterk = l => l.n >= 3 && l.n / l.van >= .6;
 /* mini-ads: elk canvas met data-pv tekent zichzelf; hover toont de ad groot */
 const PV = {}; let pvN = 0;
-function pv(f, o, fk = "4:5", opt = {}, cap = "", L = "NL") { const id = "pv" + (++pvN); PV[id] = {v: {...f, kopEigen: {NL: "", FR: ""}, ...o}, fk, opt, cap, L}; return id; }
+function pv(f, o, fk = "4:5", opt = {}, cap = "", L = "NL") { const id = "pv" + (++pvN); PV[id] = {v: {...f, ...(o.kop ? {kopEigen: {NL: "", FR: ""}} : {}), ...o}, fk, opt, cap, L}; return id; }
 function pvThumb(id, w, lab) { const F = FMT[PV[id].fk], h = Math.round(w * F.h / F.w); return `<figure class="pvt" data-pv="${id}"><canvas data-pvc="${id}" style="width:${w}px;height:${h}px"></canvas>${lab ? `<figcaption>${lab}</figcaption>` : ""}</figure>`; }
 function pvDraw(root) { root.querySelectorAll("canvas[data-pvc]").forEach(cv => { const P = PV[cv.dataset.pvc]; if (!P) return; drawAd(cv, P.fk, P.v, P.L || "NL", (parseFloat(cv.style.width) / FMT[P.fk].w) * Math.min(2, window.devicePixelRatio || 1), P.opt); }); }
 (() => {
