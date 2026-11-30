@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gazelle · iO Campaign Tool</title>
@@ -619,6 +619,7 @@ body{padding-bottom:44px}
     </section>
 
     <section id="p-plan" hidden>
+      <div class="card" id="libCard" style="margin-bottom:16px"></div>
       <div class="card drop" id="planDrop" tabindex="0" role="button" aria-label="Mediaplan inladen">
         <div class="dz"><svg viewBox="0 0 24 24" fill="none"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
         <div style="flex:1;min-width:220px"><h3 style="margin:0 0 4px">Sleep het mediaplan hierheen</h3><div class="note">Excel (.xlsx, .xls) of CSV, zoals het mediabureau het aanlevert. Niets opmaken: de tool leest alle tabbladen en herkent de kolommen zelf.</div></div>
@@ -1403,7 +1404,7 @@ function renderOk() {
     p.innerHTML = subnav("overzicht") + `<div class="card okbar"><div class="ring">${ringSvg(tot[0] / tot[1])}<b>${tot[0]}/${tot[1]}</b></div><div style="flex:1;min-width:220px"><h3>${klant ? "Wat wacht op jou" : "Stand van de goedkeuringen"}</h3><div class="note">Per campagne keur je elk platform goed, plus één keer de DCO-varianten. Klik een vakje om het te openen.</div></div></div>
       <div class="card"><div class="scroll"><table class="plan ovz"><thead><tr><th>Campagne</th>${PK.map(P => `<th>${PLAT[P].naam}</th>`).join("")}<th>DCO-varianten</th><th class="num">Klaar</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
     p.querySelectorAll("tr[data-f] td:not(.na)").forEach(td => td.addEventListener("click", () => { const tr = td.closest("tr"); cur = tr.dataset.f; okSub = td.dataset.p || "feed"; renderCamps(); renderCtl(); if (okSub === "teksten") setTab("dco"); else renderOk(); }));
-    p.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><div class="toolbar"><div><h3>Na goedkeuring</h3><div class="note">${klant ? "Zo gaan je goedgekeurde ads naar buiten, per campagne." : "Kies per campagne: assets downloaden en zelf doorpushen, of rechtstreeks via Zernio. Zernio zit nog in testfase."}</div></div></div>
+    p.insertAdjacentHTML("beforeend", `<div class="card" style="margin-top:16px"><div class="toolbar"><div><h3>Na goedkeuring</h3><div class="note">${klant ? "Zo gaan je goedgekeurde ads naar buiten, per campagne." : "Kies per campagne: assets downloaden en zelf doorpushen, of rechtstreeks via Zernio. Zernio zit nog in testfase."}</div></div>${klant ? "" : `<button class="btn sm" id="zipOk"${okLijst().length ? "" : " disabled"}>Alles downloaden wat goedgekeurd is (${okBestanden()} bestanden)</button>`}</div>
       <div class="publist">${S.films.map(g => `<div class="pubrow"><div><b>${esc(g.naam)}</b><small>${esc(marktTxt(g))}</small></div>${klant ? `<span class="tag">${PUB[pubMode(g)]}</span>` : pubCtl(g, true)}</div>`).join("")}</div></div>`);
     bindSubnav(p); return;
   }
@@ -1724,6 +1725,7 @@ const VB_PLAN = [
   ["Ultimate C380", "Meta", "Stories", "2027-01-10", "2027-02-10", 2000, "NL", "Nederland", "Recreatief 50+", "GAZ_ULT_META_STORY"]
 ];
 function renderPlan() {
+  renderLib();
   const o = $("#planOut"), P = S.planIn;
   if (!P) { o.innerHTML = `<div class="card empty"><b>Nog geen mediaplan ingeladen</b><span>Laad het plan van het mediabureau in. Zonder plan gebruikt de tool beide Meta-plaatsingen en de instellingen per model.</span></div>`; return; }
   const ids = Object.keys(P.films), nKan = new Set(ids.flatMap(id => Object.keys(P.films[id].plats))).size;
@@ -1804,6 +1806,55 @@ function utm(f, P, fk, L, loc) {
   return {source, medium, campaign, content, qs: `utm_source=${source}&utm_medium=${medium}&utm_campaign=${campaign}&utm_content=${content}`};
 }
 
+
+/* bulk: alle goedgekeurde creatives van alle campagnes, per map */
+const okBestanden = () => okLijst().reduce((n, [f, fk]) => n + platsFor(f).filter(P => PLAT[P].fks.includes(fk)).length, 0);
+const okLijst = () => S.films.flatMap(f => okCombos(f).flatMap(x => FKEYS.filter(fk => platsFor(f).some(P => PLAT[P].fks.includes(fk))).map(fk => [x.v, fk, x.L, x.key])));
+document.addEventListener("click", e => {
+  if (!e.target.closest("#zipOk")) return;
+  const l = okLijst(); if (!l.length) return;
+  const d = new Date(), dag = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  zipFor(l, `GAZ_goedgekeurd_${dag}.zip`);
+});
+
+/* ---------- templatebibliotheek per run ---------- */
+const LIB0 = () => [
+  {id: "basis", naam: "Gazelle · Basis", soort: "basis", n: 6, fmt: "4:5, 9:16, 1:1, 1.91:1", sync: Date.now() - 2 * 864e5, slots: true},
+  {id: "q4", naam: "Gazelle · Q4-2026 Proefrit", soort: "campagne", n: 2, fmt: "4:5, 9:16", sync: Date.now() - 5 * 3600e3, slots: true},
+  {id: "vj27", naam: "Gazelle · Voorjaar 2027", soort: "campagne", n: 0, fmt: "", sync: 0, slots: false, concept: true}];
+let libForm = null;
+function renderLib() {
+  const c = $("#libCard"); if (!c) return;
+  S.libs = S.libs || LIB0(); if (!S.lib || !S.libs.some(l => l.id === S.lib && !l.concept)) S.lib = "q4";
+  const sel = S.libs.find(l => l.id === S.lib), basis = S.libs.find(l => l.soort === "basis");
+  const row = l => { const on = l.soort === "basis" || l.id === S.lib;
+    const st = l.concept ? `<span class="tag">${l.bezig ? "Agent maakt starttemplates" : "Nog niet gepubliceerd"}</span>` : `<span class="tag ok">Gesynct · ${tijd(l.sync)}</span>`;
+    return `<div class="pubrow${on ? " on" : ""}"><div><b>${esc(l.naam)}</b><small>${l.soort === "basis" ? "Basis, gaat altijd mee" : "Campagnelibrary"}${l.n ? ` · ${l.n} templates · ${esc(l.fmt)}` : ""}</small></div>
+      <div class="pubctl">${st}${l.soort === "basis" ? "" : `<button class="btn sm ${l.id === S.lib ? "" : "line"}" data-lib="${esc(l.id)}"${l.concept ? " disabled" : ""}>${l.id === S.lib ? "Gebruikt in deze run" : "Gebruiken"}</button>`}</div></div>`; };
+  const form = libForm === "koppel" ? `<div class="pubrow"><div style="flex:1;min-width:260px"><b>Figma-library koppelen</b><small>Plak de link van het Figma-bestand. De agent zoekt de componenten die met TPL / beginnen en controleert de slots.</small><input id="libUrl" type="url" placeholder="https://www.figma.com/design/..." style="margin-top:8px;width:100%"></div><div class="pubctl"><button class="btn sm" id="libScan">Scannen en koppelen</button><button class="btn sm ghost" data-libx>Annuleren</button></div></div>`
+    : libForm === "nieuw" ? `<div class="pubrow"><div style="flex:1;min-width:260px"><b>Nieuwe library aanmaken</b><small>De agent maakt een Figma-bestand met starttemplates in de Gazelle-huisstijl, met alle slots. Een iO-designer werkt ze af en publiceert.</small><input id="libNaam" type="text" placeholder="Bv. Gazelle · Zomer 2027" style="margin-top:8px;width:100%"></div><div class="pubctl"><button class="btn sm" id="libMaak">Aanmaken</button><button class="btn sm ghost" data-libx>Annuleren</button></div></div>` : "";
+  c.innerHTML = `<div class="toolbar"><div><h3>Templatebibliotheek voor deze run</h3><div class="note">De agent vult enkel templates uit deze libraries. Kies ze vóór je het mediaplan inleest.</div></div>${isKlant() ? "" : `<div class="exbtns"><button class="btn sm line" data-libf="koppel">Library koppelen</button><button class="btn sm line" data-libf="nieuw">Nieuwe library aanmaken</button></div>`}</div>
+    <div class="publist">${S.libs.map(row).join("")}${form}</div>
+    <p class="note" style="margin:12px 0 0">${sel ? `Deze run gebruikt <b>${esc(basis.naam)}</b> en <b>${esc(sel.naam)}</b>: ${basis.n + sel.n} templates. ${sel.slots && basis.slots ? "Alle slots aanwezig: kop, subregel, beeld, keurmerk, logo." : "Let op: niet alle slots zijn aanwezig."}` : ""}</p>`;
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest("#libCard")) return;
+  const u = e.target.closest("[data-lib]"); if (u) { S.lib = u.dataset.lib; save(); renderLib(); toast("Library gekozen voor deze run."); return; }
+  const f = e.target.closest("[data-libf]"); if (f) { libForm = f.dataset.libf; renderLib(); const i = $(libForm === "koppel" ? "#libUrl" : "#libNaam"); if (i) i.focus(); return; }
+  if (e.target.closest("[data-libx]")) { libForm = null; renderLib(); return; }
+  if (e.target.closest("#libScan")) {
+    const v = ($("#libUrl").value || "").trim(); const m = v.match(/figma\.com\/(?:design|file)\/([A-Za-z0-9]{10,})(?:\/([^?#]+))?/);
+    if (!m) { toast("Geen geldige Figma-link."); return; }
+    const naam = m[2] ? decodeURIComponent(m[2]).replace(/-/g, " ") : "Gekoppelde library";
+    const id = "lib" + m[1].slice(0, 6); if (!S.libs.some(l => l.id === id)) S.libs.push({id, naam, soort: "campagne", n: 4, fmt: "4:5, 9:16, 1:1", sync: Date.now(), slots: true});
+    S.lib = id; libForm = null; save(); renderLib(); toast(`Gekoppeld: ${naam}. 4 templates gevonden, alle slots aanwezig.`); return;
+  }
+  if (e.target.closest("#libMaak")) {
+    const naam = ($("#libNaam").value || "").trim(); if (!naam) { toast("Geef de library een naam."); return; }
+    S.libs.push({id: "n" + Date.now(), naam, soort: "campagne", n: 0, fmt: "", sync: 0, slots: false, concept: true, bezig: true});
+    libForm = null; save(); renderLib(); toast("De agent maakt starttemplates in Figma. Na publicatie door iO verschijnen ze hier."); return;
+  }
+});
 /* ---------- resultaten per bouwsteen ---------- */
 const hsh = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; };
 function resVoor(f, k, o) {
