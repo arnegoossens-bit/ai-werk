@@ -665,6 +665,32 @@ body{padding-bottom:44px}
 .mpvi select{margin-top:6px;height:34px;width:100% !important;max-width:none}
 .mpvi [data-vdel]{position:absolute;top:8px;right:8px;width:28px;height:28px;padding:0;display:grid;place-items:center}
 </style>
+<style>
+.mkgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.mkcol{display:flex;flex-direction:column;gap:8px}.mkcol h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.mkitem{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:66px}
+.mkitem b{font-size:13px;display:block}.mkitem small{display:block;font-size:11px;color:var(--muted);line-height:1.35}
+.mkimg{width:48px;height:40px;border-radius:8px;background:#EDF7EF;display:grid;place-items:center;overflow:hidden}.mkimg img{max-width:42px;max-height:34px;object-fit:contain}.mkimg.sm{background:#fff}
+.mklogo{width:42px;height:auto}.mksw{width:48px;height:40px;border-radius:8px;border:1px solid var(--line)}
+.mkaa{width:48px;height:40px;border-radius:8px;background:var(--field);display:grid;place-items:center;font:600 18px Jost,sans-serif}
+.mkdel{width:28px;height:28px;padding:0;display:grid;place-items:center}
+.mpaddrow.mk{padding:12px;font-size:12px}
+.mkform{display:flex;flex-direction:column;gap:8px;border:1px solid var(--accent);border-radius:14px;padding:12px}
+.mkform input,.mkform select{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink);width:100%}
+.mkform input[type=color]{height:38px;padding:4px}.mkform .btn{align-self:flex-start}
+#merkRegels li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}#merkRegels li.mkli{display:block;list-style:none;margin-top:8px}
+#merkRegels .mkform{flex-direction:row;flex-wrap:wrap}
+.bgdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
+@media (max-width:1100px){.mkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+body.klant .ioonly{display:none!important}
+.urensel{background:var(--field);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--ink)}
+.urent tr.klik{cursor:pointer}.urent td small{display:block;font-size:11px;color:var(--muted)}
+.urentk{display:flex;flex-direction:column;gap:6px;padding:6px 0}
+.urentk>div{display:grid;grid-template-columns:70px 170px minmax(0,1fr) 80px 110px 70px 90px;gap:12px;align-items:center;font-size:12px;color:var(--muted)}
+.urentk b{color:var(--ink);font-weight:600}.urentk .num{text-align:right}
+</style>
 </head>
 <body>
 <div class="app">
@@ -679,6 +705,7 @@ body{padding-bottom:44px}
       <button role="tab" data-t="fmt" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><rect x="2.5" y="5" width="9" height="11" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="3" width="4.5" height="8" rx="1" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="4.5" height="4" rx="1" stroke="currentColor" stroke-width="1.7"/></svg><span>Formaten</span></button>
       <button role="tab" data-t="res" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M3 15l4.5-5 3.5 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 6h4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Resultaten</button>
       <button role="tab" data-t="sug" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3a5 5 0 0 0-3 9v2h6v-2a5 5 0 0 0-3-9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Suggesties</button>
+      <button role="tab" data-t="uren" aria-selected="false" class="ioonly"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M10 6v4l2.5 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Agent hours</button>
       <button role="tab" data-t="audit" aria-selected="false"><svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.7"/><path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Audit</span></button>
     </nav>
     <div class="tools">
@@ -801,6 +828,8 @@ body{padding-bottom:44px}
 
     <section id="p-sug" hidden></section>
 
+    <section id="p-uren" hidden></section>
+
     <section id="p-lok" hidden>
       <div class="card" style="margin-bottom:18px">
         <div class="toolbar"><div><h3 id="lokTitel">Taal</h3><div class="note" id="lokSub"></div></div><div class="lokbtns"><button class="btn sm line" id="zipLok">Download dit model (ZIP)</button><button class="btn sm" id="zipAll">Alle modellen (ZIP)</button></div></div>
@@ -826,23 +855,7 @@ body{padding-bottom:44px}
     </section>
 
     <section id="p-merk" hidden>
-      <div class="kduo">
-        <div class="card">
-          <div class="ph"><h3>Logo</h3></div>
-          <div style="background:#EDF7EF;border-radius:14px;padding:32px;display:grid;place-items:center"><svg id="merkLogo" viewBox="0 0 205 32" style="width:260px;height:auto"></svg></div>
-          <p class="note">Officieel woordbeeld van gazelle.nl, als vector. Navy op de lichte achtergrond.</p>
-          <div class="lock"><svg viewBox="0 0 20 20" fill="none"><rect x="4" y="9" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M7 9V6.5a3 3 0 016 0V9" stroke="currentColor" stroke-width="1.7"/></svg><div><b>Vaste plaats: onderaan in het midden</b><br>Zo staat het in elke Gazelle-ad in de Ad Library. Breedte 284 px op een visual van 1080 px breed (26 procent).</div></div>
-        </div>
-        <div class="card">
-          <div class="ph"><h3>Kleuren en letter</h3></div>
-          <div class="sws" style="margin-bottom:18px">
-            <div class="swc"><i style="background:#033A7E"></i><div><b>Navy</b>#033A7E · kop, subregel, logo</div></div>
-            <div class="swc"><i style="background:#EDF7EF"></i><div><b>Mint</b>#EDF7EF · productads</div></div>
-            <div class="swc"><i style="background:#D2D2A0"></i><div><b>Khaki</b>#D2D2A0 · bestsellers</div></div>
-          </div>
-          <p style="font:500 30px/1.1 Jost,sans-serif;margin:0 0 4px">Jost Medium</p><p class="note" style="margin-top:0">Kop en subregel. Gazelle gebruikt zelf Supreme LL (betalende licentie). Jost is de vrije letter die er in breedte het dichtst bij ligt: de kop in 1:1 meet 701 px, bij Gazelle 697 px.</p>
-        </div>
-      </div>
+      <div class="card" id="merkLib"></div>
       <div class="card" style="margin-top:18px" id="tovCard">
         <div class="toolbar"><div><h3>Tone of voice</h3><div class="note">Hiermee schrijft de AI nieuwe varianten voor DCO. Opgesteld uit de eigen ads van Gazelle (Meta Ad Library, 27/11). Aanvullen kan, of laad een brandbook-tekst in.</div></div>
           <div class="l" style="display:flex;gap:8px"><button class="btn sm line" id="tovLoad">Brandbook laden (.txt of .md)</button><button class="btn sm ghost" id="tovReset">Standaard</button></div></div>
@@ -857,7 +870,7 @@ body{padding-bottom:44px}
       </div>
       <div class="card" style="margin-top:18px">
         <div class="ph"><h3>Vaste regels van het template</h3></div>
-        <ul class="rules">
+        <ul class="rules" id="merkRegels"></ul><ul hidden id="merkRegelsBron">
           <li>Kop en subregel in navy, gecentreerd bovenaan. Maten gemeten op hun eigen ads: kop 90 px, subregel 60 px op 1080 breed.</li>
           <li>Fiets vrijstaand in het midden, nooit bijgesneden. Keurmerk linksonder, licht over het achterwiel, enkel het keurmerk dat bij dat model op gazelle.nl staat.</li>
           <li>Fotostijl: sfeerbeeld over het hele vlak, witte tekst onderaan boven het logo, nooit over een hoofd of gezicht. Het keurmerk staat dan rechtsboven.</li>
@@ -966,6 +979,7 @@ const LOGO_D = ["M185.34221,46.630676 173.93123,46.630676 173.93123,37.328468 18
  "M 209.00049,20 C 200.16367,20 193,27.163477 193,36 c 0,2.398628 0.54321,4.665531 1.48863,6.707832 2.81056,-1.546085 6.29245,-4.747905 7.24283,-6.913761 0.51698,-1.044494 0.31514,-2.34526 -0.28001,-3.221115 0,0 2.7957,0.675304 5.68788,0.675304 2.27278,0 3.83365,-0.09505 4.47877,-0.310935 -0.27556,-1.293406 -0.71043,-2.528864 -1.5292,-3.85517 l -0.6951,-0.138832 -0.938,0.264555 c 0,0 -0.77524,-0.398626 -1.61232,-0.648773 -0.17365,-0.05244 -0.20482,-0.151634 0.0757,-0.245695 0.2726,-0.08763 1.10572,-0.358925 1.10572,-0.358925 -1.85176,-0.49745 -3.54521,-1.142017 -5.19811,-2.221823 -0.10142,-0.06636 -0.15683,-0.191213 -0.0989,-0.293436 0.05,-0.08893 0.14051,-0.144337 0.32602,-0.07044 3.37355,1.344484 6.01194,2.113229 11.51728,2.661203 l 0.11378,0.615194 c 0,0 -0.50908,0.353175 -2.30197,0.767077 1.34764,1.74608 2.28169,3.288641 3.20831,6.458242 1.15024,-0.909805 2.18274,-1.601436 3.01735,-2.007114 0.68718,-0.333939 1.39958,0.492996 1.27442,0.886185 -0.44278,1.417457 -2.10012,5.862525 -2.73981,7.468784 -0.22905,-0.51025 -0.55014,-0.995209 -0.94295,-1.448193 l 2.4207,-5.603477 c -1.40997,1.351288 -2.31334,2.346187 -3.97662,4.252807 -1.37683,-0.92514 -3.03269,-1.444667 -4.65688,-1.725547 -3.24344,-0.561764 -6.58976,0.262947 -9.33304,2.086391 -1.91014,1.269161 -3.63031,2.817104 -5.22186,4.671284 C 198.25896,48.978386 203.27055,52 209.00049,52 217.83684,52 225,44.836525 225,36 225,27.163475 217.83684,20 209.00049,20 Z"];
 const LOGO_P = LOGO_D.map(d => new Path2D(d));
 const NAVY = "#033A7E", MINT = "#EDF7EF", KHAKI = "#D2D2A0";
+const bgKleur = b => b === "khaki" ? KHAKI : String(b || "").startsWith("#") ? b : MINT;
 const GZF = '"Jost", "Supreme LL", "Futura", Arial, sans-serif';
 const AW = {reddot26:"assets/aw_reddot26.png", reddot25:"assets/aw_reddot25.png", if26:"assets/aw_if26.png", cb26:"assets/aw_cb26.png", ad26:"assets/aw_ad26.png", ebike24:"assets/aw_ebike24.png"};
 const AWEL = {};
@@ -1084,7 +1098,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   const c = cv.getContext("2d");
   c.setTransform(k, 0, 0, k, 0, 0);
   const vi = visVan(f.beeld), foto = vi ? (vi.v.soort !== "Packshot" && vi.img) : (f.beeld === "foto" && fotoVan(f)), ink = foto ? "#FFFFFF" : NAVY;
-  c.fillStyle = f.bg === "khaki" ? KHAKI : MINT; c.fillRect(0, 0, W, H);
+  c.fillStyle = bgKleur(f.bg); c.fillRect(0, 0, W, H);
   const t = textsFor(f, L), img = foto || (vi && vi.v.soort === "Packshot" && vi.img) || getImg(f), boxes = {};
   const b = f.label !== "geen" ? AWEL[f.label] : null, bOk = b && b.naturalWidth;
   let R1, R2;
@@ -1155,7 +1169,7 @@ const FMAP = fk => `${fk.replace(":", "x")}_${FMT[fk].bestand}`;
 const PMAP = {feed: "01_Meta-Feed", story: "02_Meta-Stories-Reels", google: "03_Google-DemandGen"};
 async function zipFor(list, name) {
   if (!window.JSZip) { toast("ZIP-bibliotheek niet geladen."); return; }
-  toast("ZIP wordt gemaakt…");
+  toast("ZIP wordt gemaakt…"); const t0z = performance.now();
   await loadAll();
   const z = new JSZip(), rows = [["map", "bestand", "model", "platform", "formaat", "taal", "markt", "ad set", "kop", "subregel", "keurmerk", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm-tags"]];
   const cache = new Map();
@@ -1174,6 +1188,8 @@ async function zipFor(list, name) {
   }
   const csv = rows.map(r => r.map(c => /[",;\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(";")).join("\r\n");
   z.file("overzicht.csv", "﻿" + csv);
+  { const ms = performance.now() - t0z, per = {}; list.forEach(x => { const n = x[0] ? x[0].naam : "Zonder campagne"; per[n] = (per[n] || 0) + 1; });
+    Object.entries(per).forEach(([n, c]) => agentLog(AGENTS.export, `${c} assets renderen en per map exporteren`, ms * c / list.length, {camp: n})); }
   await saveFile(name, await z.generateAsync({type: "blob"}));
 }
 const alleAssets = f => FKEYS.flatMap(fk => langsVan(f).flatMap(L => (L === "FR" ? ["be"] : dcoAx(f, "dcoLoc")).map(lo => [{...f, loc: lo}, fk, L])));
@@ -1192,6 +1208,7 @@ $("#camps").addEventListener("click", e => {
 /* ---------- studio: invoer ---------- */
 function opts(obj, sel) { return Object.entries(obj).map(([k, v]) => `<option value="${k}"${k === sel ? " selected" : ""}>${esc(v)}</option>`).join(""); }
 function renderCtl() {
+  merkLaad();
   const f = film(), L2 = langsVan(f), t = {NL: textsFor(f, "NL"), FR: textsFor(f, "FR")};
   $("#ctl").innerHTML = `
     <div class="over">Model</div><h3>${esc(f.naam)}</h3>
@@ -1207,7 +1224,7 @@ function renderCtl() {
     <div class="grp"><div class="gh">Beeld</div>
       <div class="field"><label>Stijl</label><div class="seg two" role="group" id="i-st"><button type="button" data-st="pack" aria-pressed="${f.beeld !== "foto"}">Packshot</button><button type="button" data-st="foto" aria-pressed="${f.beeld === "foto"}"${heeftFoto(f) ? "" : " disabled title=\"Nog geen sfeerbeeld voor dit model\""}>Sfeerbeeld</button></div></div>
       <div class="field"><button class="btn sm line" id="i-up" type="button" style="width:100%">Eigen packshot kiezen</button></div>
-      <div class="field"><label>Achtergrond</label><div class="seg two" role="group" id="i-bg"><button type="button" data-bg="mint" aria-pressed="${f.bg !== "khaki"}">Mint · productad</button><button type="button" data-bg="khaki" aria-pressed="${f.bg === "khaki"}">Khaki · bestsellers</button></div></div>
+      <div class="field"><label>Achtergrond</label><div class="seg" role="group" id="i-bg" style="grid-template-columns:repeat(${merk().kleuren.filter(k => k.rol === "Achtergrond").length},1fr)">${merk().kleuren.filter(k => k.rol === "Achtergrond").map(k => { const v = k.hex === MINT ? "mint" : k.hex === KHAKI ? "khaki" : k.hex; return `<button type="button" data-bg="${esc(v)}" aria-pressed="${(f.bg || "mint") === v}"><i class="bgdot" style="background:${esc(k.hex)}"></i>${esc(k.naam)}</button>`; }).join("")}</div></div>
       <p class="note" style="margin:0 0 10px">${f.beeld === "foto" ? "Fotostijl: witte tekst onderaan, nooit over een hoofd, keurmerk rechtsboven." : "De fiets staat vrijstaand in het midden en wordt nooit bijgesneden."}</p></div>
     <div class="lock"><svg viewBox="0 0 20 20" fill="none"><rect x="4" y="9" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M7 9V6.5a3 3 0 016 0V9" stroke="currentColor" stroke-width="1.7"/></svg><div><b>Logo: onderaan in het midden</b><br>Ligt vast voor alle modellen en formaten, zoals in elke Gazelle-ad.</div></div>`;
 }
@@ -1323,6 +1340,7 @@ const dcoOk = f => { S.dcoOk = S.dcoOk || {}; return S.dcoOk[f.id] = S.dcoOk[f.i
 function blokken(f) { return Object.keys(AXN).flatMap(k => dcoAx(f, k).map(o => ({k, o, id: k + ":" + o}))); }
 function okCombos(f) { const B = dcoOk(f); return dcoCombos(f).filter(x => [["dco", x.v.kop], ["dcoDat", x.v.sub], ["dcoLab", x.v.label], ["dcoImg", x.v.beeld], ["dcoLoc", x.v.loc]].every(([k, o]) => (B[k + ":" + o] || {}).s === "ok")); }
 function renderDco() {
+  vulInsteek();
   const f = film(), klant = isKlant(), B = dcoOk(f);
   $("#dcoSubnav").innerHTML = subnav("teksten"); bindSubnav($("#dcoSubnav"));
   const box = (id, k) => { $(id).innerHTML = AX[k].all(f).map(o => `<label><input type="checkbox" data-ax="${k}" data-o="${o}"${dcoAx(f,k).includes(o) ? " checked" : ""}> ${esc(AX[k].lbl(o))}</label>`).join(""); };
@@ -1432,10 +1450,53 @@ $("#zipLok").addEventListener("click", () => { const f = film(); zipFor(alleAsse
 $("#zipAll").addEventListener("click", () => zipFor(S.films.flatMap(alleAssets), "GAZ_alle-modellen.zip"));
 
 /* ---------- merk ---------- */
+const MERK0 = () => ({kleuren: [{naam: "Navy", hex: NAVY, rol: "Tekst en logo"}, {naam: "Mint", hex: MINT, rol: "Achtergrond"}, {naam: "Khaki", hex: KHAKI, rol: "Achtergrond"}],
+  logos: [{naam: "Woordbeeld navy", vast: true, gebruik: "Onderaan in het midden, 26% van de breedte"}],
+  letters: [{naam: "Jost Medium", gebruik: "Kop en subregel in de tool", vast: true}, {naam: "Supreme LL", gebruik: "Huisletter Gazelle, in de Figma-templates", vast: true}],
+  labels: [], regels: [...document.querySelectorAll("#merkRegelsBron li")].map(li => li.innerHTML)});
+const merk = () => { if (!S.merk) S.merk = MERK0(); if (!S.merk.regels || !S.merk.regels.length) S.merk.regels = MERK0().regels; return S.merk; };
+let merkInit = false;
+function merkLaad() { if (merkInit || !S) return; merkInit = true; (merk().labels || []).forEach(l => { LABELS[l.key] = l.naam; const i = new Image(); i.onload = () => renderAll(); i.src = l.src; AWEL[l.key] = i; }); }
+let merkForm = null;
 function renderMerk() {
-  renderTov();
-  $("#merkLogo").innerHTML = `<g transform="translate(-20,-20)" fill="${NAVY}">${LOGO_D.map(d => `<path d="${d}"/>`).join("")}</g>`;
+  merkLaad(); renderTov(); const M = merk(), c = $("#merkLib"); if (!c) return;
+  const add = (k, l) => `<button class="mpaddrow mk" data-mkadd="${k}"><b>+</b> ${l}</button>`;
+  const del = (k, i) => `<button class="btn sm ghost mkdel" data-mkdel="${k}:${i}" aria-label="Verwijderen">×</button>`;
+  const form = k => merkForm !== k ? "" : k === "kleuren" ? `<div class="mkform"><input id="mkN" placeholder="Naam, bv. Oranje"><input id="mkH" type="color" value="#E8743B"><select id="mkR"><option>Achtergrond</option><option>Tekst en logo</option><option>Accent</option></select><button class="btn sm" data-mkok="kleuren">Toevoegen</button><button class="btn sm ghost" data-mkx>×</button></div>`
+    : k === "letters" ? `<div class="mkform"><input id="mkN" placeholder="Naam, bv. Supreme LL Bold"><input id="mkG" placeholder="Waarvoor, bv. koppen"><button class="btn sm" data-mkok="letters">Toevoegen</button><button class="btn sm ghost" data-mkx>×</button></div>`
+    : k === "regels" ? `<div class="mkform"><input id="mkN" placeholder="Nieuwe regel, bv. nooit tekst over het stuur" style="flex:1"><button class="btn sm" data-mkok="regels">Toevoegen</button><button class="btn sm ghost" data-mkx>×</button></div>`
+    : `<div class="mkform"><input id="mkN" placeholder="${k === "labels" ? "Naam, bv. ANWB Test 2027" : "Naam, bv. Logo wit"}"><input id="mkG" placeholder="${k === "labels" ? "Voor welke modellen" : "Waarvoor, bv. op foto's"}"><input type="file" id="mkF" accept="image/*,.svg"><button class="btn sm" data-mkok="${k}">Toevoegen</button><button class="btn sm ghost" data-mkx>×</button></div>`;
+  const logoSvg = `<svg viewBox="0 0 230 50" class="mklogo"><g transform="translate(-20,-20)" fill="${NAVY}">${LOGO_D.map(d => `<path d="${d}"/>`).join("")}</g></svg>`;
+  c.innerHTML = `<div class="toolbar"><div><h3>Merkbibliotheek</h3><div class="note">Alles wat de templates en de agent van Gazelle mogen gebruiken. Voeg toe wat nieuw is: een kleur, een logo, een letter of een keurmerk.</div></div></div>
+  <div class="mkgrid">
+    <div class="mkcol"><h4>Logo's</h4>${M.logos.map((l, i) => `<div class="mkitem"><div class="mkimg">${l.vast ? logoSvg : `<img src="${esc(l.src)}" alt="">`}</div><div><b>${esc(l.naam)}</b><small>${esc(l.gebruik || "")}</small></div>${l.vast ? "" : del("logos", i)}</div>`).join("")}${form("logos") || add("logos", "Logo toevoegen")}</div>
+    <div class="mkcol"><h4>Kleuren</h4>${M.kleuren.map((k, i) => `<div class="mkitem"><i class="mksw" style="background:${esc(k.hex)}"></i><div><b>${esc(k.naam)}</b><small>${esc(k.hex.toUpperCase())} · ${esc(k.rol)}</small></div>${i < 3 ? "" : del("kleuren", i)}</div>`).join("")}${form("kleuren") || add("kleuren", "Kleur toevoegen")}</div>
+    <div class="mkcol"><h4>Letters</h4>${M.letters.map((l, i) => `<div class="mkitem"><span class="mkaa">Aa</span><div><b>${esc(l.naam)}</b><small>${esc(l.gebruik || "")}</small></div>${l.vast ? "" : del("letters", i)}</div>`).join("")}${form("letters") || add("letters", "Letter toevoegen")}</div>
+    <div class="mkcol"><h4>Keurmerken</h4>${Object.entries(LABELS).filter(([k]) => k !== "geen").map(([k, n]) => { const eigen = (M.labels || []).findIndex(l => l.key === k); const src = eigen >= 0 ? M.labels[eigen].src : AW[k]; return `<div class="mkitem"><div class="mkimg sm">${src ? `<img src="${esc(src)}" alt="">` : ""}</div><div><b>${esc(n)}</b><small>${eigen >= 0 ? esc(M.labels[eigen].gebruik || "Toegevoegd") : "Van gazelle.nl"}</small></div>${eigen >= 0 ? del("labels", eigen) : ""}</div>`; }).join("")}${form("labels") || add("labels", "Keurmerk toevoegen")}</div>
+  </div>`;
+  $("#merkRegels").innerHTML = M.regels.map((r, i) => `<li><span>${r}</span>${del("regels", i)}</li>`).join("") + `<li class="mkli">${form("regels") || add("regels", "Regel toevoegen")}</li>`;
+  const kl = isKlant(); c.querySelectorAll("[data-mkadd],[data-mkdel]").forEach(b => b.hidden = false);
 }
+document.addEventListener("click", async e => {
+  if (!e.target.closest("#p-merk")) return; const M = merk();
+  const a = e.target.closest("[data-mkadd]"); if (a) { merkForm = a.dataset.mkadd; renderMerk(); const i = $("#mkN"); if (i) i.focus(); return; }
+  if (e.target.closest("[data-mkx]")) { merkForm = null; renderMerk(); return; }
+  const d = e.target.closest("[data-mkdel]"); if (d) { const [k, i] = d.dataset.mkdel.split(":"); const weg = M[k][+i];
+    if (k === "labels" && weg) { delete LABELS[weg.key]; delete AWEL[weg.key]; S.films.forEach(f => { if (f.label === weg.key) f.label = "geen"; if (f.dcoLab) f.dcoLab = f.dcoLab.filter(x => x !== weg.key); }); }
+    if (k === "kleuren" && weg) S.films.forEach(f => { if (f.bg === weg.hex) f.bg = "mint"; });
+    M[k].splice(+i, 1); save(); renderMerk(); renderAll(); return; }
+  const ok = e.target.closest("[data-mkok]"); if (!ok) return; const k = ok.dataset.mkok, naam = ($("#mkN").value || "").trim();
+  if (!naam) { $("#mkN").focus(); return; }
+  if (k === "kleuren") M.kleuren.push({naam, hex: $("#mkH").value, rol: $("#mkR").value});
+  else if (k === "letters") M.letters.push({naam, gebruik: ($("#mkG").value || "").trim()});
+  else if (k === "regels") M.regels.push(esc(naam));
+  else { const f = $("#mkF").files[0]; if (!f) { toast("Kies nog een bestand."); return; }
+    const src = await new Promise(r => { const rd = new FileReader(); rd.onload = () => r(rd.result); rd.readAsDataURL(f); });
+    if (k === "logos") M.logos.push({naam, gebruik: ($("#mkG").value || "").trim(), src});
+    else { const key = "eigen_" + Date.now(); M.labels.push({key, naam, gebruik: ($("#mkG").value || "").trim(), src}); LABELS[key] = naam; const im = new Image(); im.onload = () => renderAll(); im.src = src; AWEL[key] = im; } }
+  merkForm = null; try { save(); } catch (x) { toast("Dit bestand is te groot om in de browser te bewaren."); }
+  renderMerk(); renderAll(); toast(k === "labels" ? `${naam} toegevoegd. Je kiest het nu bij Assets en DCO.` : k === "kleuren" && $("#mkR") ? `${naam} toegevoegd${M.kleuren[M.kleuren.length - 1].rol === "Achtergrond" ? ", ook als achtergrond bij Assets" : ""}.` : `${naam} toegevoegd.`);
+});
 function updLogoTxt() {}
 
 /* ---------- formaten ---------- */
@@ -1676,16 +1737,21 @@ const AI_FALLBACK = {
 };
 const DOELEN = {breed: "een breed publiek", forens: "forenzen die met de fiets naar het werk gaan", comfort: "fietsers die comfort en een ontspannen houding zoeken", proefrit: "mensen die twijfelen en eerst willen proberen"};
 let aiRes = [];
+function vulInsteek() { // de insteek komt uit het mediaplan: de doelgroepen van dit model, plus wat de resultaten leren
+  const sel = $("#aiDoel"); if (!sel) return; const f = film(), oud = sel.value;
+  const dg = [...new Set([...(((S.planIn || {}).films || {})[f.id] || {}).doel || []].map(x => String(x || "").trim()).filter(Boolean))];
+  const opts = [["breed", "Breed publiek"], ...dg.map(x => ["dg:" + x, `Doelgroep uit het mediaplan: ${x}`]), ["learn", "Wat werkt volgens de resultaten"]];
+  sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""); if (opts.some(o => o[0] === oud)) sel.value = oud; }
 async function aiVoorstel() {
   const f = film(), soort = $("#aiSoort").value, doel = $("#aiDoel").value, n = +$("#aiN").value, t = tov(), out = $("#aiOut");
-  const max = soort === "kop" ? 28 : 38;
+  const max = soort === "kop" ? 28 : 38, t0 = performance.now();
   out.innerHTML = `<div class="think"><i></i>De AI schrijft ${n} ${soort === "kop" ? "koppen" : "subregels"} in de tone of voice van Gazelle…</div>`;
   $("#aiGo").disabled = true;
   let lijst = null;
   if (sampleFn) {
     const prompt = `Je schrijft advertentieteksten voor Koninklijke Gazelle (Nederlandse fietsenmaker), in het Nederlands en in natuurlijk Belgisch Frans.
 Schrijf ${n} nieuwe ${soort === "kop" ? "koppen (grote tekst bovenaan de visual)" : "subregels (kleinere regel onder de kop)"} voor de ${f.naam}.
-Doelgroep: ${DOELEN[doel]}.
+Doelgroep: ${doel.startsWith("dg:") ? doel.slice(3) : doel === "learn" ? "breed publiek. Volg wat in vorige campagnes werkte: " + LEARN.filter(sterk).map(l => l.kort).join("; ") : DOELEN[doel] || DOELEN.breed}.
 Tone of voice:
 Kernwoorden: ${t.kern}
 Aanspreking: ${t.aan}
@@ -1698,9 +1764,10 @@ Antwoord met alleen een JSON-array van objecten {"NL": string, "FR": string, "wa
     try { lijst = await sampleFn.json(prompt, {modelTier: "quick", cache: false}); }
     catch (e) { if (e.code === "not_granted" || e.code === "sampling_disabled") sampleFn = null; lijst = null; }
   }
-  if (!Array.isArray(lijst) || !lijst.length) { await new Promise(r => setTimeout(r, 1100)); const pool = AI_FALLBACK[soort][doel]; const st = (S.aiRot = ((S.aiRot || 0) + n) % pool.length); lijst = Array.from({length: n}, (_, i) => pool[(st + i) % pool.length]).map(([NL, FR, waarom]) => ({NL, FR, waarom})); }
+  if (!Array.isArray(lijst) || !lijst.length) { await new Promise(r => setTimeout(r, 1100)); const pool = AI_FALLBACK[soort][doel] || AI_FALLBACK[soort][doel === "learn" ? "proefrit" : "breed"]; const st = (S.aiRot = ((S.aiRot || 0) + n) % pool.length); lijst = Array.from({length: n}, (_, i) => pool[(st + i) % pool.length]).map(([NL, FR, waarom]) => ({NL, FR, waarom})); }
   const lang = x => String(x).replace("{n}", "700").length;
   aiRes = lijst.filter(x => x && x.NL && x.FR).map(x => ({NL: String(x.NL).trim(), FR: String(x.FR).trim(), waarom: String(x.waarom || "").trim(), soort, past: lang(x.NL) <= max && lang(x.FR) <= max}));
+  agentLog(AGENTS.tekst, `${aiRes.length} ${soort === "kop" ? "koppen" : "subregels"} voorstellen`, performance.now() - t0, {camp: f.naam, tokens: sampleFn ? 1800 : 0});
   $("#aiGo").disabled = false; renderAi();
 }
 function renderAi() {
@@ -1823,7 +1890,7 @@ function leesVisuals(tabs) { // tabblad Visuals: Code, Model, Soort, Bestand
       if (v) Object.assign(v, {model: d.model || v.model, soort: d.soort || v.soort, naam: naam || v.naam}); else P.vis.push({...d, src: ""}); n++; } }
   return n; }
 function verwerkPlan(tabs, bron) {
-  S.planRaw = tabs; leesVisuals(tabs);
+  const t0 = performance.now(); S.planRaw = tabs; leesVisuals(tabs);
   const delen = tabs.map(([n, rows]) => leesTabel(rows, n));
   const regels = delen.flatMap(d => d.regels), onbekend = delen.flatMap(d => d.onbekend);
   const best = delen.find(d => d.regels.length) || delen[0] || {map: {}, kop: []};
@@ -1843,6 +1910,7 @@ function verwerkPlan(tabs, bron) {
   const out = {};
   for (const [fid, x] of Object.entries(films)) out[fid] = {plats: Object.fromEntries(PK.filter(P => x.plats[P]).map(P => [P, {...x.plats[P], doel: [...x.plats[P].doel]}])), talen: [...x.talen], vest: [...x.vest], budget: x.budget, start: x.start, einde: x.einde, doel: [...x.doel], teksten: x.teksten};
   S.planIn = {bron, t: Date.now(), rijen: regels.length + onbekend.length, map: best.map, kop: best.kop || [], tabs: delen.map(d => d.tab), films: out, onbekend, toegepast: false};
+  { const ids = Object.keys(out), ms = performance.now() - t0; (ids.length ? ids : [null]).forEach(id => agentLog(AGENTS.plan, `mediaplan lezen: ${bron}`, ms / Math.max(1, ids.length), {camp: id ? (S.films.find(f => f.id === id) || {}).naam : "Zonder campagne"})); }
   save(); renderPlan();
 }
 function visBestand(naam, dataUrl) { // koppelt een beeldbestand aan een code: op code in de naam, of op de bestandsnaam uit het tabblad Visuals
@@ -1909,7 +1977,7 @@ function renderPlan() {
     ids.map(id => { const f = S.films.find(x => x.id === id), x = P.films[id];
       const src = uploaded[f.id] || IMGS[f.id] || f.src, eigen = !!uploaded[f.id];
       return `<div class="card pfilm" data-ka="${esc(f.id)}"><div class="ph"><h3>${esc(f.naam)}</h3><span class="note">${esc(x.vest.map(v => LOCNAAM[v]).join(" en "))}</span></div>
-        <div class="ka">${src ? `<img src="${src}" alt="Packshot ${esc(f.naam)}" style="object-fit:contain;background:${f.bg === "khaki" ? KHAKI : MINT}">` : `<div class="kaleeg">Geen beeld</div>`}<div class="kat">${src ? `<span class="tag ok"><span class="d"></span>Packshot aanwezig</span><small>${eigen ? "Ingeladen in de tool" : "Gevonden in de map"} · Gazelle › Packshots › ${esc(f.naam)}</small>` : `<span class="tag warn"><span class="d"></span>Packshot ontbreekt</span><small>Sleep het beeld hierheen, of zet het in de map Gazelle › Packshots › ${esc(f.naam)}</small>`}</div><button class="btn sm ${src ? "ghost" : ""}" data-kaup="${esc(f.id)}">${src ? "Vervangen" : "Packshot inladen"}</button></div>
+        <div class="ka">${src ? `<img src="${src}" alt="Packshot ${esc(f.naam)}" style="object-fit:contain;background:${bgKleur(f.bg)}">` : `<div class="kaleeg">Geen beeld</div>`}<div class="kat">${src ? `<span class="tag ok"><span class="d"></span>Packshot aanwezig</span><small>${eigen ? "Ingeladen in de tool" : "Gevonden in de map"} · Gazelle › Packshots › ${esc(f.naam)}</small>` : `<span class="tag warn"><span class="d"></span>Packshot ontbreekt</span><small>Sleep het beeld hierheen, of zet het in de map Gazelle › Packshots › ${esc(f.naam)}</small>`}</div><button class="btn sm ${src ? "ghost" : ""}" data-kaup="${esc(f.id)}">${src ? "Vervangen" : "Packshot inladen"}</button></div>
         <div class="kv"><span>Looptijd <b>${d(x.start)} tot ${d(x.einde)}</b></span><span>Budget <b>${eur(x.budget)}</b></span><span>Talen <b>${x.talen.join(" en ") || "niet vermeld"}</b></span><span>Markten <b>${x.vest.map(v => LOCNAAM[v]).join(", ") || "niet vermeld"}</b></span><span>Doelgroep <b>${esc(x.doel.join(", ") || "niet vermeld")}</b></span><span>Teksten in beeld <b>${(() => { const T = x.teksten || {}, tl = x.talen.length ? x.talen : ["NL"]; const ok = tl.filter(L => T[L] && T[L].kop), mis = tl.filter(L => !(T[L] && T[L].kop)); return ok.length ? `${ok.join(", ")} aangeleverd${mis.length ? `, ${mis.join(", ")} ontbreekt` : ""}` : "nog niet aangeleverd"; })()}</b></span></div>
         <div class="scroll"><table class="plan"><thead><tr><th>Platform</th><th>Formaten</th><th>Looptijd</th><th class="num">Budget</th><th class="num">Aandeel</th><th>Beelden</th><th>Campagnenaam</th></tr></thead><tbody>${Object.entries(x.plats).map(([pk, p]) => `<tr><td><b>${PLAT[pk].naam}</b></td><td>${PLAT[pk].fks.join(", ")}</td><td>${d(p.start)} tot ${d(p.einde)}</td><td class="num">${eur(p.budget)}</td><td class="num">${x.budget ? Math.round(p.budget / x.budget * 100) : 0}%</td><td>${planVis(p)}</td><td><code>${esc(p.naam || "niet vermeld")}</code></td></tr>`).join("")}</tbody></table></div></div>`; }).join("") +
     (nieuwL.length ? `<div class="card" style="margin-bottom:16px"><div class="ph"><h3>Nieuw in het mediaplan</h3><span class="tag warn"><span class="d"></span>${nieuwL.length} ${nieuwL.length === 1 ? "model" : "modellen"} zonder campagne</span></div><p class="note" style="margin-top:0">Deze modellen staan in het plan maar nog niet in de tool. Sleep de packshot erop: de tool maakt de campagne aan en leest het plan opnieuw.</p>${nieuwL.map(n => `<div class="ka nw" data-nieuw="${esc(n)}"><div class="kaleeg">Geen beeld</div><div class="kat"><b>${esc(n)}</b><small>Sleep de packshot hierheen, of zet ze in de map Gazelle › Packshots › ${esc(n)}</small></div><button class="btn sm" data-nwup="${esc(n)}">Packshot inladen</button></div>`).join("")}</div>` : "") +
@@ -2272,6 +2340,39 @@ function resVoor(f, k, o) {
   return {imp, klik, ctr, conv};
 }
 
+
+/* ---------- agent hours: elke agentstap wordt gelogd met tijd, tokens en kost ---------- */
+const AGENTS = {plan: "Mediaplan-agent", figma: "Figma-agent (MCP)", tekst: "Tekst-agent", export: "Export-agent", push: "Push-agent (Zernio)"};
+const KOERS = 0.95; // USD naar EUR; de echte versie haalt de ECB-koers van de dag op
+function agentLog(agent, taak, ms, o = {}) { S.alog = S.alog || []; S.alog.push({t: Date.now(), agent, taak, ms: Math.round(ms), tokens: o.tokens || 0, usd: o.usd || 0, camp: o.camp || film().naam, bron: "gemeten"}); if (S.alog.length > 500) S.alog = S.alog.slice(-500); save(); }
+function urenVb() { // voorbeeldhistoriek per campagne, vast op basis van de naam
+  const out = [], taken = [["plan", "mediaplan lezen en plaatsingen herkennen", 40, 9e3, .03], ["figma", "templates invullen in Figma, alle formaten en talen", 420, 52e3, .21], ["tekst", "teksten controleren op lengte en tone of voice", 75, 18e3, .07], ["tekst", "DCO-varianten voorstellen", 60, 14e3, .05], ["export", "assets renderen en per map exporteren", 190, 0, 0], ["push", "goedgekeurde assets klaarzetten voor Meta en Google", 30, 3e3, .01]];
+  S.films.forEach((f, fi) => { const h = [...f.naam].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7); const runs = 2 + h % 3;
+    for (let r = 0; r < runs; r++) { const dag = new Date(2026, 10, 3 + ((h >> r) % 25)); taken.forEach(([a, tk, sec, tok, usd], i) => { const k = .7 + ((h >> (i + r)) % 60) / 100;
+      out.push({t: dag.getTime() + i * 6e5, agent: AGENTS[a], taak: tk, ms: sec * 1000 * k, tokens: Math.round(tok * k), usd: +(usd * k).toFixed(4), camp: f.naam, bron: "voorbeeld"}); }); } });
+  return out; }
+let urenOpen = null, urenM = "alle";
+function renderUren() {
+  const p = $("#p-uren"); if (!p) return;
+  const alle = [...urenVb(), ...(S.alog || [])], maanden = [...new Set(alle.map(x => new Date(x.t).toISOString().slice(0, 7)))].sort().reverse();
+  const lijst = alle.filter(x => urenM === "alle" || new Date(x.t).toISOString().startsWith(urenM));
+  const uur = ms => { if (ms < 60000) return `${Math.max(1, Math.round(ms / 1000))} s`; const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} u ${String(m % 60).padStart(2, "0")}`; };
+  const eur = u => "€ " + (u * KOERS).toFixed(2).replace(".", ","), nl = n => Math.round(n).toLocaleString("nl-BE");
+  const per = {}; lijst.forEach(x => { const o = per[x.camp] = per[x.camp] || {camp: x.camp, ms: 0, usd: 0, tok: 0, ag: {}, taken: []}; o.ms += x.ms; o.usd += x.usd; o.tok += x.tokens; o.ag[x.agent] = (o.ag[x.agent] || 0) + x.ms; o.taken.push(x); });
+  const rijen = Object.values(per).sort((a, b) => b.ms - a.ms), tot = rijen.reduce((a, r) => [a[0] + r.ms, a[1] + r.usd, a[2] + r.tok], [0, 0, 0]), ags = Object.values(AGENTS), gemeten = lijst.filter(x => x.bron === "gemeten").length;
+  p.innerHTML = `<div class="card"><div class="toolbar"><div><h3>Agent hours per campagne</h3><div class="note">Agenttijd factureren we als agent hours. De kosten van tokens en credits staan apart, in euro aan de koers van de dag.</div></div>
+      <div class="exbtns"><select id="urenM" aria-label="Maand" class="urensel"><option value="alle">Alle maanden</option>${maanden.map(m => `<option value="${m}"${m === urenM ? " selected" : ""}>${new Date(m + "-01").toLocaleDateString("nl-BE", {month: "long", year: "numeric"})}</option>`).join("")}</select><button class="btn sm line" id="urenCsv">Export voor facturatie (CSV)</button></div></div>
+    <div class="mpkpi"><div><span>Agent hours</span><b>${uur(tot[0])}</b><small>${lijst.length} taken</small></div><div><span>Kost tokens en credits</span><b>${eur(tot[1])}</b><small>$ ${tot[1].toFixed(2)} · koers ${String(KOERS).replace(".", ",")}</small></div><div><span>Tokens</span><b>${nl(tot[2])}</b></div><div><span>Campagnes</span><b>${rijen.length}</b></div></div>
+    <div class="scroll"><table class="plan urent"><thead><tr><th>Campagne</th>${ags.map(a => `<th class="num">${esc(a.replace(" (MCP)", "").replace(" (Zernio)", ""))}</th>`).join("")}<th class="num">Totaal</th><th class="num">Kost</th></tr></thead><tbody>
+    ${rijen.map(r => `<tr data-uc="${esc(r.camp)}" class="klik"><td><b>${esc(r.camp)}</b><small>${r.taken.length} taken</small></td>${ags.map(a => `<td class="num">${r.ag[a] ? uur(r.ag[a]) : "–"}</td>`).join("")}<td class="num"><b>${uur(r.ms)}</b></td><td class="num">${eur(r.usd)}</td></tr>
+      ${urenOpen === r.camp ? `<tr class="urenopen"><td colspan="${ags.length + 3}"><div class="urentk">${[...r.taken].sort((a, b) => b.t - a.t).map(x => `<div><span>${new Date(x.t).toLocaleDateString("nl-BE", {day: "numeric", month: "short"})}</span><b>${esc(x.agent)}</b><span>${esc(x.taak)}</span><span class="num">${uur(x.ms)}</span><span class="num">${x.tokens ? nl(x.tokens) + " tokens" : "geen tokens"}</span><span class="num">${x.usd ? eur(x.usd) : "–"}</span><span class="tag ${x.bron === "gemeten" ? "ok" : ""}">${x.bron}</span></div>`).join("")}</div></td></tr>` : ""}`).join("")}</tbody></table></div>
+    <p class="note" style="margin:12px 0 0">${gemeten ? `${gemeten} ${gemeten === 1 ? "taak is" : "taken zijn"} echt gemeten in deze tool; de rest is voorbeelddata.` : "Voorbeelddata. Zodra je iets laat doen in de tool (mediaplan inlezen, varianten voorstellen, exporteren), komt het hier als gemeten taak bij."} Klik een campagne voor de taken.</p></div>`;
+  $("#urenM").addEventListener("change", e => { urenM = e.target.value; renderUren(); });
+  p.querySelectorAll("[data-uc]").forEach(tr => tr.addEventListener("click", () => { urenOpen = urenOpen === tr.dataset.uc ? null : tr.dataset.uc; renderUren(); }));
+  $("#urenCsv").addEventListener("click", async () => { const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+    const rows = [["campagne", "agent", "taak", "datum", "agent_seconden", "tokens", "kost_usd", "koers_usd_eur", "kost_eur", "bron"], ...lijst.map(x => [x.camp, x.agent, x.taak, new Date(x.t).toISOString().slice(0, 16).replace("T", " "), Math.round(x.ms / 1000), x.tokens, x.usd.toFixed(4), KOERS, (x.usd * KOERS).toFixed(4), x.bron])];
+    await saveFile(`agent_hours_${urenM}.csv`, new Blob(["﻿" + rows.map(r => r.map(q).join(";")).join("\n")], {type: "text/csv"})); });
+}
 /* ---------- terugkerende learnings en suggesties ---------- */
 const AXP = {dco: "kop", dcoDat: "sub", dcoLab: "label", dcoImg: "beeld", dcoLoc: "loc"};
 const LEARN = [
@@ -2380,7 +2481,7 @@ function renderRes() {
   $("#resAi").addEventListener("click", () => { setTab("dco"); setTimeout(() => { const a = $("#aiGo"); if (a) a.scrollIntoView({behavior: "smooth", block: "center"}); }, 120); });
 }
 /* ---------- tabs ---------- */
-const TABS = {sug:["Suggesties","Wat we aan de assets kunnen veranderen, op basis van learnings die terugkomen over campagnes heen. Eén klik maakt een nieuwe variant, die eerst langs goedkeuring gaat."], res:["Resultaten","Wat werkt per bouwsteen. Elke ad krijgt UTM-tags met zijn bouwsteen-ID's, zodat we per kop, beeld en keurmerk zien wat scoort."], plan:["Mediaplan","Laad het mediaplan in zoals het is. De tool leest plaatsingen, looptijd, budget, talen, markten en naamgeving, en stuurt daarmee de rest aan."], studio:["Assets","Eén vast Gazelle-template. Pas de velden aan en alle formaten en talen bouwen live mee."], ok:["Goedkeuren","Gazelle keurt per platform goed of vraagt een aanpassing. iO maakt een nieuwe versie en de vorige blijven bewaard."], dco:["DCO","Koppen, subregels, keurmerken en beelden uit hetzelfde template: honderden varianten, per bouwsteen goedgekeurd, over Meta en Google."], lok:["Lokalisatie","Per model: dezelfde ad voor Nederland en België, in het Nederlands en het Frans. Eén invoer, alles bouwt mee."], merk:["Merk","Wat vastligt in het template: logo, kleuren, letter en regels."], fmt:["Formaten","De formaten die Gazelle vandaag gebruikt op Meta, plus het liggende formaat voor Google Demand Gen."], audit:["Audit","Wat Gazelle vandaag laat lopen op Meta, Google en LinkedIn, als basis voor dit template."]};
+const TABS = {uren:["Agent hours","Hoe lang onze agents per taak werkten, opgeteld per campagne, met de kosten van tokens en credits apart. Enkel zichtbaar voor iO."], sug:["Suggesties","Wat we aan de assets kunnen veranderen, op basis van learnings die terugkomen over campagnes heen. Eén klik maakt een nieuwe variant, die eerst langs goedkeuring gaat."], res:["Resultaten","Wat werkt per bouwsteen. Elke ad krijgt UTM-tags met zijn bouwsteen-ID's, zodat we per kop, beeld en keurmerk zien wat scoort."], plan:["Mediaplan","Laad het mediaplan in zoals het is. De tool leest plaatsingen, looptijd, budget, talen, markten en naamgeving, en stuurt daarmee de rest aan."], studio:["Assets","Eén vast Gazelle-template. Pas de velden aan en alle formaten en talen bouwen live mee."], ok:["Goedkeuren","Gazelle keurt per platform goed of vraagt een aanpassing. iO maakt een nieuwe versie en de vorige blijven bewaard."], dco:["DCO","Koppen, subregels, keurmerken en beelden uit hetzelfde template: honderden varianten, per bouwsteen goedgekeurd, over Meta en Google."], lok:["Lokalisatie","Per model: dezelfde ad voor Nederland en België, in het Nederlands en het Frans. Eén invoer, alles bouwt mee."], merk:["Merk","Wat vastligt in het template: logo, kleuren, letter en regels."], fmt:["Formaten","De formaten die Gazelle vandaag gebruikt op Meta, plus het liggende formaat voor Google Demand Gen."], audit:["Audit","Wat Gazelle vandaag laat lopen op Meta, Google en LinkedIn, als basis voor dit template."]};
 const KLANT_TABS = ["ok","dco"];
 function setTab(t) {
   if (isKlant() && !KLANT_TABS.includes(t)) t = "ok";
@@ -2396,6 +2497,7 @@ function setTab(t) {
 document.querySelectorAll(".nav [data-t]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.t)));
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (TABS[h] && h !== tab) setTab(h); });
 function renderAll() {
+  merkLaad();
   if (tab === "studio") renderPrev();
   else if (tab === "dco") renderDco();
   else if (tab === "lok") renderLok();
@@ -2406,6 +2508,7 @@ function renderAll() {
   else if (tab === "audit") renderAudit();
   else if (tab === "res") renderRes();
   else if (tab === "sug") renderSug();
+  else if (tab === "uren") renderUren();
 }
 $("#thema").addEventListener("click", () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("io-thema", t); } catch (e) {} });
 function setRol(r) {
