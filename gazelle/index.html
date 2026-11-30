@@ -569,14 +569,25 @@ body{padding-bottom:44px}
 .ltile{border:1px solid var(--line,rgba(255,255,255,.08));border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
 .ltile small{opacity:.6;font-size:12px}.ltile b{font-size:14px;line-height:1.35;font-weight:600}
 .lmeta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:6px;font-size:12px;opacity:.85}
-.dots{display:inline-flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15)}.dots i.on{background:#6ee7a8}
+.dots{display:inline-flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line2)}.dots i.on{background:#6ee7a8}
 .suglist{display:flex;flex-direction:column;gap:10px}
 .sugrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) 240px;gap:20px;align-items:center;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:14px;padding:14px 16px}
 .sugrow.klaar{opacity:.6}.sugrow small{display:block;opacity:.6;font-size:12px;margin-top:3px;line-height:1.4}
-.vn{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;font-size:13px}
+.vn{display:flex;gap:14px;align-items:center}
 .vn em{font-style:normal;opacity:.4}.vn small{margin:0 0 2px}
 .sugact{display:flex;flex-direction:column;align-items:flex-end;gap:8px}.eff{font-size:12px;color:#6ee7a8;font-weight:600}
 @media (max-width:1100px){.lgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.sugrow{grid-template-columns:1fr}.sugact{align-items:flex-start}}
+</style>
+<style>
+.pvt{margin:0;display:flex;flex-direction:column;gap:6px;cursor:zoom-in}.pvt canvas{display:block;border-radius:8px;border:1px solid var(--line,rgba(255,255,255,.08))}
+.pvt figcaption{font-size:11px;opacity:.65;max-width:130px;line-height:1.3}
+#adPop{position:fixed;left:0;top:0;z-index:999;pointer-events:none;opacity:0;transition:opacity .15s;background:var(--bg2);border:1px solid var(--line,rgba(255,255,255,.1));border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#adPop.on{opacity:1}#adPop canvas{display:block;border-radius:8px}#adPop small{font-size:12px;opacity:.75;max-width:330px}
+.rtab tr[data-pv]{cursor:zoom-in}
+.tests{border:1px solid var(--line,rgba(255,255,255,.08));border-radius:14px;padding:16px;margin:0 0 16px}
+.testrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;padding:12px 0;border-top:1px solid var(--line,rgba(255,255,255,.06))}
+.testrow small{display:block;opacity:.6;font-size:12px;margin-top:3px}.ab{display:flex;align-items:center;gap:10px}.ab em{font-style:normal;opacity:.45;font-size:12px}
+.split{height:6px;border-radius:3px;background:var(--line2);margin:8px 0 2px;max-width:280px;overflow:hidden}.split i{display:block;height:100%;background:var(--accent)}
 </style>
 </head>
 <body>
@@ -1012,6 +1023,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
       h1 = FOTO_Y[fk]; sub0 = h1 + 96; if (fk === "9:16") ly = 1450;
       cover(c, foto, 0, 0, W, H); const g0 = h1 - 220, g = c.createLinearGradient(0, g0, 0, ly + 60); g.addColorStop(0, "rgba(0,20,50,0)"); g.addColorStop(1, "rgba(0,20,50,.62)"); c.fillStyle = g; c.fillRect(0, g0, W, H - g0);
     }
+    if (opt.kopDy) { h1 += opt.kopDy; sub0 += opt.kopDy; }
     let bl = P.bike[0];
     if (img && !foto) {
       const [bx, by, bw, bh] = P.bike, r = Math.min(bw / img.naturalWidth, bh / img.naturalHeight), dw = img.naturalWidth * r, dh = img.naturalHeight * r;
@@ -1026,7 +1038,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
     boxes.sub = [540 - o2.w / 2, sub0 + dy, o2.w, o2.bottom - sub0 - dy];
     if (foto) c.restore();
     if (bOk) {
-      const [x0, bot, mh, mw] = P.badge, r = Math.min(mh / b.naturalHeight, mw / b.naturalWidth), w = b.naturalWidth * r, h = b.naturalHeight * r;
+      const [x0, bot, mh, mw] = P.badge, r = Math.min(mh / b.naturalHeight, mw / b.naturalWidth) * (opt.badgeK || 1), w = b.naturalWidth * r, h = b.naturalHeight * r;
       if (foto) { const top = fk === "9:16" ? 300 : 64; c.drawImage(b, W - 64 - w, top, w, h); boxes.badge = [W - 64 - w, top, w, h]; } // rechtsboven in de lucht, los van de tekst
       else { const x = Math.max(x0, bl - w * 0.35); c.drawImage(b, x, bot - h, w, h); boxes.badge = [x, bot - h, w, h]; } // linksonder, licht over het achterwiel zoals in hun eigen ads
     }
@@ -1881,47 +1893,83 @@ function resVoor(f, k, o) {
 }
 
 /* ---------- terugkerende learnings en suggesties ---------- */
+const AXP = {dco: "kop", dcoDat: "sub", dcoLab: "label", dcoImg: "beeld", dcoLoc: "loc"};
 const LEARN = [
   {id: "kop", ax: "dco", kort: "Kop met concrete actie of voordeel wint van een sfeerkop", n: 4, van: 5, eff: 18, m: "CTR",
-   naar: () => "Boek je gratis proefrit", waarom: "Koppen met een concrete actie scoorden beter in 4 van de 5 vorige campagnes."},
-  {id: "beeld", ax: "dcoImg", kort: "Fietser in actie wint van product op wit", n: 3, van: 4, eff: 11, m: "CTR",
-   naar: () => "Sfeerbeeld met fietser uit de aangeleverde beelden", waarom: "Actiebeelden scoorden beter in 3 van de 4 campagnes met beide soorten beeld."},
+   naar: () => { const K = {NL: "Boek je gratis proefrit", FR: "Réservez votre essai gratuit"}; if (!S.dict.kop.sugkop) { S.dict.kop.sugkop = K; CUSTOM().kop.sugkop = K; } return {kop: "sugkop"}; }, tnaar: () => "Boek je gratis proefrit", waarom: "Koppen met een concrete actie scoorden beter in 4 van de 5 vorige campagnes."},
+  {id: "beeld", ax: "dcoImg", kort: "Fietser in actie wint van product op wit", n: 3, van: 4, eff: 11, m: "CTR", kan: f => heeftFoto(f),
+   naar: () => ({beeld: "foto"}), tnaar: () => "Sfeerbeeld met fietser", waarom: "Actiebeelden scoorden beter in 3 van de 4 campagnes met beide soorten beeld."},
   {id: "lab", ax: "dcoLab", kort: "Zichtbaar keurmerk verhoogt de aanvragen", n: 3, van: 5, eff: 7, m: "aanvragen",
-   naar: () => "Keurmerk groter, linksboven in beeld", waarom: "Ads met een goed zichtbaar keurmerk gaven meer proefritaanvragen in 3 van de 5 campagnes."},
-  {id: "fmt", ax: null, kort: "In 9:16 werkt de kop beter in het bovenste derde", n: 2, van: 3, eff: 9, m: "CTR",
-   naar: () => "Kop hoger plaatsen, buiten de knoppen van Reels en Stories", waarom: "Nog maar in 2 van de 3 campagnes gezien. Dit is een aanpassing aan het template in de library."}];
+   naar: () => ({}), opt: {badgeK: 1.45}, tnaar: () => "Keurmerk groter in beeld", waarom: "Ads met een goed zichtbaar keurmerk gaven meer proefritaanvragen in 3 van de 5 campagnes."},
+  {id: "fmt", ax: null, fk: "9:16", kort: "In 9:16 scoort de kop beter buiten de bovenste interfacezone", n: 2, van: 3, eff: 9, m: "CTR",
+   naar: () => ({}), opt: {kopDy: 120}, tnaar: () => "Kop lager, buiten de interface van Reels", waarom: "Nog maar in 2 van de 3 campagnes gezien. Dit is een aanpassing aan het template in de library."}];
 const sterk = l => l.n >= 3 && l.n / l.van >= .6;
+/* mini-ads: elk canvas met data-pv tekent zichzelf; hover toont de ad groot */
+const PV = {}; let pvN = 0;
+function pv(f, o, fk = "4:5", opt = {}, cap = "") { const id = "pv" + (++pvN); PV[id] = {v: {...f, kopEigen: {NL: "", FR: ""}, ...o}, fk, opt, cap}; return id; }
+function pvThumb(id, w, lab) { const F = FMT[PV[id].fk], h = Math.round(w * F.h / F.w); return `<figure class="pvt" data-pv="${id}"><canvas data-pvc="${id}" style="width:${w}px;height:${h}px"></canvas>${lab ? `<figcaption>${lab}</figcaption>` : ""}</figure>`; }
+function pvDraw(root) { root.querySelectorAll("canvas[data-pvc]").forEach(cv => { const P = PV[cv.dataset.pvc]; if (!P) return; drawAd(cv, P.fk, P.v, "NL", (parseFloat(cv.style.width) / FMT[P.fk].w) * Math.min(2, window.devicePixelRatio || 1), P.opt); }); }
+(() => {
+  const pop = document.createElement("div"); pop.id = "adPop"; pop.innerHTML = "<canvas></canvas><small></small>"; document.body.appendChild(pop);
+  let on = null;
+  const plaats = e => { const w = pop.offsetWidth, h = pop.offsetHeight; let x = e.clientX + 24, y = e.clientY - h / 2;
+    if (x + w > innerWidth - 12) x = e.clientX - w - 24; y = Math.max(12, Math.min(innerHeight - h - 12, y)); pop.style.transform = `translate(${x}px,${y}px)`; };
+  document.addEventListener("mouseover", e => { const t = e.target.closest("[data-pv]"); if (t === on) return; on = t;
+    if (!t || !PV[t.dataset.pv]) { pop.classList.remove("on"); return; }
+    const P = PV[t.dataset.pv], cv = pop.querySelector("canvas"), w = P.fk === "9:16" ? 250 : P.fk === "1.91:1" ? 420 : 330;
+    cv.style.width = w + "px"; cv.style.height = Math.round(w * FMT[P.fk].h / FMT[P.fk].w) + "px";
+    drawAd(cv, P.fk, P.v, "NL", w / FMT[P.fk].w * Math.min(2, window.devicePixelRatio || 1), P.opt);
+    pop.querySelector("small").textContent = P.cap || `${P.v.naam} · ${P.fk}`; pop.classList.add("on"); plaats(e); });
+  document.addEventListener("mousemove", e => { if (on) plaats(e); });
+})();
 function sugsVoor(f, ax) {
   return LEARN.map(l => {
-    if (!l.ax) return {l, asset: "Alle 9:16-formaten", van: "Kop in het midden van het beeld", tpl: true};
+    if (l.kan && !l.kan(f)) return null;
+    if (!l.ax) return {l, asset: "Alle 9:16-formaten", nu: {}, tpl: true, nuOpt: {safe: true}};
     const a = ax.find(x => x.k === l.ax); if (!a) return null;
     const w = a.rows[a.rows.length - 1];
-    return {l, asset: `${AXN[l.ax]} · ${a.rows.length > 1 ? "zwakste variant" : "huidige variant"} (index ${w.idx})`, van: blokTekst(f, l.ax, w.o)[0]};
+    return {l, asset: `${AXN[l.ax]} · ${a.rows.length > 1 ? "zwakste variant" : "huidige variant"}`, idx: w.idx, nu: {[AXP[l.ax]]: w.o}};
   }).filter(Boolean).sort((a, b) => (sterk(b.l) - sterk(a.l)) || b.l.eff - a.l.eff);
+}
+function testHtml(f) {
+  const T = (S.tests || []).filter(t => t.fid === f.id); if (!T.length) return "";
+  return `<div class="tests"><div class="toolbar" style="margin:0 0 10px"><div><h3 style="font-size:15px">Tests voor deze campagne</h3><div class="note">Huidige ad (A) tegen het voorstel (B), 50/50 verdeeld. De test stopt vanzelf zodra er een duidelijke winnaar is.</div></div></div>
+    ${T.map(t => { const l = LEARN.find(x => x.id === t.sug), fk = l.fk || "4:5";
+      const a = pv(f, t.nu, fk, {}, `A · huidig · ${fk}`), b = pv(f, l.naar(f), fk, l.opt || {}, `B · voorstel · ${fk}`), loopt = t.status === "loopt";
+      return `<div class="testrow"><div class="ab">${pvThumb(a, fk === "9:16" ? 46 : 64, "A")}<em>vs</em>${pvThumb(b, fk === "9:16" ? 46 : 64, "B")}</div>
+        <div><b>${esc(l.tnaar(f))}</b><small>${esc(l.kort)} · meet ${esc(l.m)}</small><div class="split"><i style="width:50%"></i></div><small>${loopt ? "Dag 3 van 14 · nog geen duidelijke winnaar" : "Variant B wacht op goedkeuring, daarna start de test"}</small></div>
+        <div class="pubctl"><span class="tag ${loopt ? "ok" : "warn"}">${loopt ? "Loopt" : "Wacht op goedkeuring"}</span>${loopt ? "" : `<button class="btn sm line" data-tgo="${t.id}">Goedkeuren</button>`}<button class="btn sm ghost" data-tstop="${t.id}">Stoppen</button></div></div>`; }).join("")}</div>`;
 }
 function sugHtml(f, ax) {
   S.sug = S.sug || {}; const st = S.sug[f.id] || {};
   const dots = l => `<span class="dots">${Array.from({length: l.van}, (_, i) => `<i${i < l.n ? ' class="on"' : ""}></i>`).join("")}</span>`;
   const tiles = LEARN.map(l => `<div class="ltile"><small>${l.ax ? AXN[l.ax] : "Formaat"}</small><b>${esc(l.kort)}</b><div class="lmeta">${dots(l)}<span>${l.n} van ${l.van} campagnes</span><span class="tag ${sterk(l) ? "ok" : ""}">${sterk(l) ? "Terugkerend" : "Nog testen"}</span></div></div>`).join("");
-  const rows = sugsVoor(f, ax).map(x => { const s = st[x.l.id];
-    const act = s === "ok" ? `<span class="tag ok">${x.tpl ? "Doorgegeven aan iO" : "Variant klaar in DCO"}</span><button class="btn sm ghost" data-sugu="${x.l.id}">Ongedaan</button>`
+  const rows = sugsVoor(f, ax).map(x => { const s = st[x.l.id], fk = x.l.fk || "4:5", tw = fk === "9:16" ? 70 : 96;
+    const a = pv(f, x.nu, fk, x.nuOpt || {}, `Nu · ${f.naam} · ${fk}`), b = pv(f, x.l.naar(f), fk, {...(x.l.opt || {}), ...(x.nuOpt || {})}, `Voorstel · ${x.l.tnaar(f)} · ${fk}`);
+    const act = s === "test" ? `<span class="tag ok">Test aangemaakt</span><button class="btn sm ghost" data-sugu="${x.l.id}">Ongedaan</button>`
+      : s === "ok" ? `<span class="tag ok">Doorgegeven aan iO</span><button class="btn sm ghost" data-sugu="${x.l.id}">Ongedaan</button>`
       : s === "nee" ? `<span class="tag">Genegeerd</span><button class="btn sm ghost" data-sugu="${x.l.id}">Ongedaan</button>`
-      : `<button class="btn sm" data-sug="${x.l.id}">${x.tpl ? "Voorstel naar iO" : "Variant maken"}</button><button class="btn sm ghost" data-sugn="${x.l.id}">Negeren</button>`;
-    return `<div class="sugrow${s ? " klaar" : ""}"><div><b>${esc(x.asset)}</b><small>${esc(x.l.waarom)}</small></div>
-      <div class="vn"><span><small>Nu</small>${esc(x.van)}</span><em>→</em><span><small>Voorstel</small>${esc(x.l.naar(f))}</span></div>
+      : `<button class="btn sm" data-sug="${x.l.id}">${x.tpl ? "Voorstel naar iO" : "A/B-test starten"}</button><button class="btn sm ghost" data-sugn="${x.l.id}">Negeren</button>`;
+    return `<div class="sugrow${s ? " klaar" : ""}"><div><b>${esc(x.asset)}</b>${x.idx ? ` <span class="tag">index ${x.idx}</span>` : ""}<small>${esc(x.l.waarom)}</small></div>
+      <div class="vn">${pvThumb(a, tw, "Nu")}<em>→</em>${pvThumb(b, tw, esc(x.l.tnaar(f)))}</div>
       <div class="sugact"><span class="eff">+${x.l.eff}% ${x.l.m} verwacht</span><div class="pubctl">${act}</div></div></div>`; }).join("");
-  return `<div class="card" id="sugCard" style="margin-bottom:16px"><div class="toolbar"><div><h3>${esc(f.naam)} · wat kunnen we aan de assets veranderen</h3><div class="note">Gebaseerd op learnings die terugkomen over campagnes heen, niet op één losse test. Een nieuwe variant gaat altijd eerst langs goedkeuring.</div></div><span class="tag warn">Voorbeelddata</span></div>
-    <div class="lgrid">${tiles}</div><div class="suglist">${rows}</div></div>`;
+  return `<div class="card" id="sugCard" style="margin-bottom:16px"><div class="toolbar"><div><h3>${esc(f.naam)} · wat kunnen we aan de assets veranderen</h3><div class="note">Gebaseerd op learnings die terugkomen over campagnes heen, niet op één losse test. Ga met je muis over een ad om hem groot te zien.</div></div><span class="tag warn">Voorbeelddata</span></div>
+    <div class="lgrid">${tiles}</div>${testHtml(f)}<div class="suglist">${rows}</div></div>`;
 }
 document.addEventListener("click", e => {
   if (!e.target.closest("#sugCard")) return;
-  const f = film(); S.sug = S.sug || {}; const st = S.sug[f.id] = S.sug[f.id] || {};
-  const b = e.target.closest("[data-sug],[data-sugn],[data-sugu]"); if (!b) return;
-  if (b.dataset.sug) { const l = LEARN.find(x => x.id === b.dataset.sug); st[l.id] = "ok";
-    if (l.ax === "dco" || l.ax === "dcoDat") { const a = dcoAx(f, l.ax), t = l.naar(f); if (!a.includes(t)) a.push(t); }
-    toast(l.ax ? "Nieuwe variant staat klaar in DCO, wacht op goedkeuring." : "Voorstel doorgegeven aan iO voor de templatelibrary."); }
-  else if (b.dataset.sugn) st[b.dataset.sugn] = "nee";
-  else delete st[b.dataset.sugu];
+  const f = film(); S.sug = S.sug || {}; S.tests = S.tests || []; const st = S.sug[f.id] = S.sug[f.id] || {};
+  const b = e.target.closest("[data-sug],[data-sugn],[data-sugu],[data-tgo],[data-tstop]"); if (!b) return;
+  const d = b.dataset;
+  if (d.sug) { const l = LEARN.find(x => x.id === d.sug);
+    if (!l.ax) { st[l.id] = "ok"; toast("Voorstel doorgegeven aan iO voor de templatelibrary."); }
+    else { const x = sugsVoor(f, resAx(f)).find(y => y.l.id === l.id); st[l.id] = "test";
+      if (l.ax === "dco" || l.ax === "dcoDat") { const a = dcoAx(f, l.ax), t = l.naar(f)[AXP[l.ax]]; if (!a.includes(t)) a.push(t); }
+      S.tests.push({id: "t" + Date.now(), fid: f.id, sug: l.id, nu: x.nu, status: "wacht"}); toast("A/B-test aangemaakt. Variant B gaat eerst langs goedkeuring."); } }
+  else if (d.sugn) st[d.sugn] = "nee";
+  else if (d.sugu) { delete st[d.sugu]; S.tests = S.tests.filter(t => !(t.fid === f.id && t.sug === d.sugu)); }
+  else if (d.tgo) { const t = S.tests.find(x => x.id === d.tgo); if (t) t.status = "loopt"; toast("Goedgekeurd. De test loopt."); }
+  else if (d.tstop) { const t = S.tests.find(x => x.id === d.tstop); S.tests = S.tests.filter(x => x !== t); if (t) delete st[t.sug]; toast("Test gestopt."); }
   save(); renderSug();
 });
 function resAx(f) {
@@ -1932,7 +1980,7 @@ function resAx(f) {
     return {k, rows};
   });
 }
-function renderSug() { const f = film(); $("#p-sug").innerHTML = sugHtml(f, resAx(f)); }
+function renderSug() { const f = film(), p = $("#p-sug"); p.innerHTML = sugHtml(f, resAx(f)); pvDraw(p); }
 function renderRes() {
   const p = $("#p-res"), f = film(), nl = n => n.toLocaleString("nl-BE"), pc = x => (x * 100).toFixed(2).replace(".", ",") + "%";
   const ax = resAx(f);
@@ -1945,7 +1993,7 @@ function renderRes() {
   p.innerHTML = `<div class="card" style="margin-bottom:16px"><div class="toolbar" style="margin-bottom:0"><div><h3>${esc(f.naam)} · resultaten per bouwsteen</h3><div class="note">Komt live binnen via Zernio-analytics zodra de campagne loopt. Tot dan toont dit scherm voorbeelddata.</div></div><span class="tag warn">Voorbeelddata</span></div></div>
     <div class="kpis">${[["Impressies", nl(T.imp)], ["Klikken", nl(T.klik)], ["CTR", pc(T.klik / T.imp)], ["Proefritaanvragen", nl(T.conv)]].map(([l, v]) => `<div class="card"><span>${l}</span><b>${v}</b></div>`).join("")}</div>
     <div class="rgrid">${ax.map(({k, rows}) => `<div class="card"><div class="toolbar" style="margin-bottom:6px"><div><h3>${AXN[k]}</h3><div class="note">${rows.length} ${rows.length === 1 ? "variant" : "varianten"} · index 100 = gemiddelde</div></div></div>
-      <div class="scroll"><table class="plan rtab"><thead><tr><th>Bouwsteen</th><th class="num">Impressies</th><th class="num">CTR</th><th class="num">Aanvragen</th><th>Index</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><b>${esc(blokTekst(f, k, r.o)[0])}</b>${i === 0 && rows.length > 1 ? ' <span class="tag ok">Beste</span>' : ""}</td><td class="num">${nl(r.imp)}</td><td class="num">${pc(r.ctr)}</td><td class="num">${nl(r.conv)}</td><td><div class="rbar"><i style="width:${Math.round(r.idx / top * 100)}%"></i></div><small>${r.idx}</small></td></tr>`).join("")}</tbody></table></div></div>`).join("")}</div>
+      <div class="scroll"><table class="plan rtab"><thead><tr><th>Bouwsteen</th><th class="num">Impressies</th><th class="num">CTR</th><th class="num">Aanvragen</th><th>Index</th></tr></thead><tbody>${rows.map((r, i) => `<tr data-pv="${pv(f, {[AXP[k]]: r.o}, "4:5", {}, `${AXN[k]}: ${blokTekst(f, k, r.o)[0]} · index ${r.idx}`)}"><td><b>${esc(blokTekst(f, k, r.o)[0])}</b>${i === 0 && rows.length > 1 ? ' <span class="tag ok">Beste</span>' : ""}</td><td class="num">${nl(r.imp)}</td><td class="num">${pc(r.ctr)}</td><td class="num">${nl(r.conv)}</td><td><div class="rbar"><i style="width:${Math.round(r.idx / top * 100)}%"></i></div><small>${r.idx}</small></td></tr>`).join("")}</tbody></table></div></div>`).join("")}</div>
     <div class="rgrid" style="margin-top:16px"><div class="card"><h3>Wat we leren</h3><ul class="learn note">${learn}</ul><button class="btn sm" id="resAi">Laat de AI nieuwe varianten maken op basis van de winnaars</button> <button class="btn sm line" id="resSug">Bekijk de suggesties</button></div>
       <div class="card"><h3>Zo weten we wat werkt</h3><p class="note">Elke ad krijgt UTM-tags met zijn bouwstenen. Ze staan ook in het overzicht van elke export, dus het werkt evengoed als je zelf doorpusht.</p><pre class="json">${esc(u.qs.replace(/&/g, "\n&"))}</pre></div></div>`;
   $("#resSug").addEventListener("click", () => setTab("sug"));
