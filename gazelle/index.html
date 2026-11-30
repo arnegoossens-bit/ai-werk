@@ -1016,7 +1016,8 @@ async function saveFile(name, blob) {
 }
 const fname = (f, fk, L) => `GAZ_${slug(f.naam)}_${FMT[fk].bestand}_${L}.png`;
 const toBlob = cv => new Promise(r => cv.toBlob(r, "image/png"));
-/* Export met mappenstructuur: model / platform / taal / markt, plus een overzicht.csv */
+/* Export met mappenstructuur: model / platform / formaat / taal / markt, plus een overzicht.csv */
+const FMAP = fk => `${fk.replace(":", "x")}_${FMT[fk].bestand}`;
 const PMAP = {feed: "01_Meta-Feed", story: "02_Meta-Stories-Reels", google: "03_Google-DemandGen"};
 async function zipFor(list, name) {
   if (!window.JSZip) { toast("ZIP-bibliotheek niet geladen."); return; }
@@ -1031,7 +1032,7 @@ async function zipFor(list, name) {
     const blob = cache.get(ck);
     const file = key ? fname(f, fk, L).replace(".png", `_${key}.png`) : fname(f, fk, L);
     for (const P of platsFor(f).filter(P => PLAT[P].fks.includes(fk))) {
-      const dir = [`GAZ_${slug(f.naam)}`, PMAP[P], L, LOCNAAM[loc]].join("/");
+      const dir = [`GAZ_${slug(f.naam)}`, PMAP[P], FMAP(fk), L, LOCNAAM[loc]].join("/");
       z.file(dir + "/" + file, blob);
       rows.push([dir, file, f.naam, PLAT[P].naam, fk, L, LOCNAAM[loc], adsetNaam(f, P, L, loc), t.kop, t.sub, t.kw]);
     }
