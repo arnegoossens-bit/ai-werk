@@ -646,6 +646,12 @@ body{padding-bottom:44px}
 .vtnl{font-size:14px}.vtrow input{width:100%;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;color:var(--ink)}
 #visMis.over{background:var(--accent-soft)}.plan .mpvc img{width:24px;height:30px}
 </style>
+<style>
+.mpchip.add{border-style:dashed;color:var(--soft)}
+.mpaddin{display:inline-flex;gap:6px;align-items:center}.mpaddin input{width:170px;background:var(--field);border:1px solid var(--accent);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--ink)}
+.mpaddrow{border:1px dashed var(--line2);background:transparent;border-radius:14px;padding:14px;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.mpaddrow b{font-size:18px;font-weight:400}.mpaddrow:hover{border-color:var(--accent);color:var(--ink)}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1994,6 +2000,7 @@ const MPK = {Meta: {Feed: {fk: "4:5, 1:1", tpl: true, copy: [["prim", "Primaire 
   LinkedIn: {"Image ad": {fk: "1.91:1, 1:1", tpl: false, copy: [["prim", "Introtekst", 150], ["kop", "Kop", 70], ["besch", "Beschrijving", 70]]}},
   TikTok: {"Video ad": {fk: "9:16 video", tpl: false, copy: [["prim", "Advertentietekst", 100]]}},
   Pinterest: {"Standard pin": {fk: "2:3", tpl: false, copy: [["kop", "Titel", 100], ["besch", "Beschrijving", 500]]}}};
+const mpSpec = r => ((MPK[r.kanaal] || {})[r.pl]) || {fk: r.fk || "nog te bepalen", tpl: false, eigen: true, copy: [["prim", "Tekst", 125], ["kop", "Kop", 40], ["besch", "Beschrijving", 90]]};
 const mpCode = s => String(s || "").normalize("NFD").replace(/[^A-Za-z0-9 ]/g, "").trim().toUpperCase();
 const MP0 = () => { const s = "2027-03-01", e = "2027-03-31";
   return {naam: "Voorjaar 2027", lp: "https://www.gazelle.nl/proefrit", start: s, einde: e, doel: "cv", kpi: "Proefritaanvragen", talen: ["NL"], markten: ["Nederland"], leeftijd: "30-55", geslacht: "Alle", mbudget: 15000, bench: BENCH0(), open: null,
@@ -2001,6 +2008,7 @@ const MP0 = () => { const s = "2027-03-01", e = "2027-03-31";
       {id: "r2", model: "Eclipse C380", kanaal: "Meta", pl: "Stories & Reels", fase: "aw", start: s, einde: e, budget: 3000, dg: "Forenzen 30-55", copy: {}},
       {id: "r3", model: "Eclipse C380", kanaal: "Google", pl: "Demand Gen", fase: "tr", start: s, einde: e, budget: 4000, dg: "In-market e-bike", copy: {}}]}; };
 const SOORTEN = ["Packshot", "Sfeerbeeld", "Lifestyle", "Detail"];
+const mpOpts = P => { P.talenOpts = P.talenOpts || ["NL", "FR", "EN", "DE"]; P.marktOpts = P.marktOpts || ["Nederland", "België", "Duitsland"]; P.talen.forEach(t => P.talenOpts.includes(t) || P.talenOpts.push(t)); P.markten.forEach(t => P.marktOpts.includes(t) || P.marktOpts.push(t)); };
 const mpVisCode = (P, model) => { const pre = mpCode(model).replace(/ /g, "").slice(0, 3) || "VIS"; let i = 1; while (P.vis.some(v => v.code === `${pre}-${String(i).padStart(2, "0")}`)) i++; return `${pre}-${String(i).padStart(2, "0")}`; };
 const mp = () => { const P = S.mp || (S.mp = MP0());
   if (!P.vis) { P.vis = []; S.films.forEach(f => { const ps = IMGS[f.id] || f.src; if (ps) P.vis.push({code: mpVisCode(P, f.naam), model: f.naam, soort: "Packshot", src: ps, naam: ps.split("/").pop()});
@@ -2015,19 +2023,22 @@ function mpVerw(r, P) { const F = FASES[r.fase], spec = (MPK[r.kanaal] || {})[r.
   return F && x ? {n: F.f(+r.budget || 0, x), res: F.res, rate: x, rn: F.r} : null; }
 function mpCheck(P) { const w = [], tot = P.rijen.reduce((a, r) => a + (+r.budget || 0), 0);
   if (P.mbudget && tot > P.mbudget) w.push(`Ingepland budget is € ${Math.round(tot - P.mbudget).toLocaleString("nl-BE")} hoger dan het mediabudget.`);
+  const nt = P.talen.filter(t => !["NL", "FR"].includes(t)), nm = P.markten.filter(m => !["Nederland", "België"].includes(m));
+  if (nt.length || nm.length) w.push(`Nog niet in deze versie: ${[...nt, ...nm].join(", ")}. In de echte tool vertaalt de AI automatisch en leest hij de marktgegevens uit het merkprofiel. Deze versie bouwt enkel Nederlands en Frans, Nederland en België.`);
   P.rijen.forEach((r, i) => { const n = `Rij ${i + 1}`;
-    if (!r.model) w.push(`${n}: geen model gekozen.`); if (!(+r.budget > 0)) w.push(`${n}: geen budget.`);
+    if (!r.model) w.push(`${n}: geen model gekozen.`); else if (!S.films.some(f => f.naam === r.model)) w.push(`${n}: ${r.model} is een nieuw model. Na "Gebruiken in de tool" maak je het aan door de packshot erop te slepen.`);
+    if (!r.kanaal || !r.pl) w.push(`${n}: kanaal of plaatsing ontbreekt.`); else if (mpSpec(r).eigen) w.push(`${n}: ${r.kanaal} · ${r.pl} is nieuw. Vul de formaten in; het team maakt deze assets apart tot er een template is.`); if (!(+r.budget > 0)) w.push(`${n}: geen budget.`);
     if (r.einde && r.start && r.einde < r.start) w.push(`${n}: einddatum ligt voor de startdatum.`);
-    const spv = MPK[r.kanaal][r.pl], nv = (r.vis || []).length;
+    const spv = mpSpec(r), nv = (r.vis || []).length;
     if (spv.tpl && !nv) w.push(`${n}: nog geen beeld gekozen.`);
     if (spv.tpl && r.samen && nv > 1) w.push(`${n}: ${nv} beelden samen in één ad, maar het template heeft één beeldvak. Kies "aparte varianten" of een carrouseltemplate.`);
     (r.vis || []).forEach(c => { const v = P.vis.find(x => x.code === c); if (v && v.model !== r.model) w.push(`${n}: beeld ${c} hoort bij ${v.model}, niet bij ${r.model}.`); });
     if (!mpVerw(r, P)) w.push(`${n}: geen benchmark voor ${r.kanaal} in fase ${FASES[r.fase].naam}, dus geen verwacht resultaat.`);
-    const sp = MPK[r.kanaal][r.pl]; (sp.copy || []).forEach(([k, l, m]) => { if ((r.copy[k] || "").length > m) w.push(`${n}: ${l.toLowerCase()} is ${(r.copy[k] || "").length} tekens, max ${m}.`); }); });
+    const sp = mpSpec(r); (sp.copy || []).forEach(([k, l, m]) => { if ((r.copy[k] || "").length > m) w.push(`${n}: ${l.toLowerCase()} is ${(r.copy[k] || "").length} tekens, max ${m}.`); }); });
   return {w, tot}; }
 function mpAoa(P) { // zelfde kolommen als een aangeleverd mediaplan, zodat de tool het op dezelfde manier leest
   const cols = ["Model", "Kanaal", "Plaatsing", "Start", "Einde", "Budget (EUR)", "Taal", "Markt", "Doelgroep", "Campagnenaam", "Visual", "Fase", "Formaten", "Verwacht resultaat", "Template", "Primaire tekst", "Kop", "Lange kop", "Beschrijving"];
-  return [[`Mediaplan Koninklijke Gazelle · ${P.naam}`], [], cols, ...P.rijen.map(r => { const v = mpVerw(r, P), sp = MPK[r.kanaal][r.pl];
+  return [[`Mediaplan Koninklijke Gazelle · ${P.naam}`], [], cols, ...P.rijen.map(r => { const v = mpVerw(r, P), sp = mpSpec(r);
     return [r.model, r.kanaal, r.pl, r.start, r.einde, +r.budget || 0, P.talen.join("/"), P.markten.join(", "), r.dg, mpNaam(r), mpVisStr(r), FASES[r.fase].naam, sp.fk, v ? `${Math.round(v.n)} ${v.res}` : "", sp.tpl ? "Ja" : "Nee, apart door het team", r.copy.prim || "", r.copy.kop || "", r.copy.lkop || "", r.copy.besch || ""]; })]; }
 const visPad = v => `Beelden/${v.code}_${(v.naam || "beeld").replace(/^[A-Z0-9]{2,6}-\d{1,3}_/i, "").replace(/[^A-Za-z0-9._-]+/g, "-")}`;
 async function visBlob(v) { const src = VFULL[v.code] || v.src; if (!src) return null; try { return await (await fetch(src)).blob(); } catch (e) { return null; } }
@@ -2062,21 +2073,23 @@ function renderMp() {
   const c = $("#mpBuild"); if (!c || c.hidden) return;
   const P = mp(), eur = n => "€ " + Math.round(n).toLocaleString("nl-BE"), nl = n => Math.round(n).toLocaleString("nl-BE");
   const opt = (arr, v) => arr.map(([k, l]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(l)}</option>`).join("");
+  mpOpts(P);
+  const addChip = (grp, lbl, ph) => P.adding === grp ? `<span class="mpaddin"><input data-addv="${grp}" placeholder="${ph}" aria-label="Nieuwe ${lbl.toLowerCase()}"><button class="btn sm" data-addok="${grp}">Toevoegen</button><button class="btn sm ghost" data-addx>×</button></span>` : `<button class="mpchip add" data-mpadd="${grp}">+ ${lbl}</button>`;
   const chip = (grp, v, on) => `<button class="mpchip" data-mpc="${grp}" data-v="${esc(v)}" aria-pressed="${on}">${esc(v)}</button>`;
   const {w, tot} = mpCheck(P), vs = {}; P.rijen.forEach(r => { const v = mpVerw(r, P); if (v) vs[v.res] = (vs[v.res] || 0) + v.n; });
-  const nAssets = P.rijen.reduce((a, r) => { const sp = MPK[r.kanaal][r.pl]; return a + (sp.tpl ? sp.fk.split(",").length * P.talen.length * P.markten.length * (r.samen ? 1 : Math.max(1, (r.vis || []).length)) : 0); }, 0);
+  const nAssets = P.rijen.reduce((a, r) => { const sp = mpSpec(r); return a + (sp.tpl ? sp.fk.split(",").length * P.talen.length * P.markten.length * (r.samen ? 1 : Math.max(1, (r.vis || []).length)) : 0); }, 0);
   const models = [...new Set([...S.films.map(f => f.naam), ...P.rijen.map(r => r.model).filter(Boolean)])];
-  const row = (r, i) => { const sp = MPK[r.kanaal][r.pl], v = mpVerw(r, P), open = P.open === r.id;
+  const row = (r, i) => { const sp = mpSpec(r), v = mpVerw(r, P), open = P.open === r.id;
     return `<div class="mprow" data-mpr="${r.id}"><span class="mpi">${i + 1}</span>
-      <select data-k="model">${opt(models.map(m => [m, m]), r.model)}</select>
-      <select data-k="kanaal">${opt(Object.keys(MPK).map(k => [k, k]), r.kanaal)}</select>
-      <select data-k="pl">${opt(Object.keys(MPK[r.kanaal]).map(k => [k, k]), r.pl)}</select>
+      <input data-k="model" list="dl-m" value="${esc(r.model)}" placeholder="Model" aria-label="Model">
+      <input data-k="kanaal" list="dl-k" value="${esc(r.kanaal)}" placeholder="Kanaal" aria-label="Kanaal">
+      <input data-k="pl" list="dl-p-${esc(r.id)}" value="${esc(r.pl)}" placeholder="Plaatsing" aria-label="Plaatsing"><datalist id="dl-p-${esc(r.id)}">${Object.keys(MPK[r.kanaal] || {}).map(k => `<option value="${esc(k)}">`).join("")}</datalist>
       <select data-k="fase">${opt(Object.entries(FASES).map(([k, F]) => [k, F.naam]), r.fase)}</select>
       <input type="date" data-k="start" value="${esc(r.start)}"><input type="date" data-k="einde" value="${esc(r.einde)}">
       <input type="number" min="0" step="100" data-k="budget" value="${esc(r.budget)}" aria-label="Budget">
       <div class="mpv">${v ? `<b>${nl(v.n)}</b><small>${v.res}</small>` : `<small>geen benchmark</small>`}</div>
       <div class="mpb"><button class="btn sm ${P.openV === r.id ? "" : "line"}" data-mpvis>Beelden${(r.vis || []).length ? ` · ${r.vis.length}` : ""}</button><button class="btn sm ${open ? "" : "line"}" data-mpcopy>Copy</button><button class="btn sm ghost" data-mpdel aria-label="Rij verwijderen">×</button></div>
-      <div class="mpsub"><span class="tag ${sp.tpl ? "ok" : ""}">${sp.tpl ? "Template" : "Apart door het team"}</span><span>${esc(sp.fk)}</span><span>Doelgroep <input data-k="dg" value="${esc(r.dg)}" class="mpdg"></span><span class="mpvc">${(r.vis || []).map(c => { const v = P.vis.find(x => x.code === c); return v ? `<img src="${esc(v.src)}" alt="" title="${esc(c)}">` : ""; }).join("")}${(r.vis || []).length ? `<b>${esc(mpVisStr(r))}</b>` : "geen beeld"}</span><code>${esc(mpNaam(r))}</code></div>
+      <div class="mpsub"><span class="tag ${sp.tpl ? "ok" : ""}">${sp.tpl ? "Template" : "Apart door het team"}</span>${sp.eigen ? `<span>Formaten <input data-k="fk" value="${esc(r.fk || "")}" class="mpdg" style="width:150px" placeholder="bv. 1:1, 9:16"></span>` : `<span>${esc(sp.fk)}</span>`}<span>Doelgroep <input data-k="dg" value="${esc(r.dg)}" class="mpdg"></span><span class="mpvc">${(r.vis || []).map(c => { const v = P.vis.find(x => x.code === c); return v ? `<img src="${esc(v.src)}" alt="" title="${esc(c)}">` : ""; }).join("")}${(r.vis || []).length ? `<b>${esc(mpVisStr(r))}</b>` : "geen beeld"}</span><code>${esc(mpNaam(r))}</code></div>
       ${P.openV === r.id ? `<div class="mpvp"><div class="mpvpt"><span class="note">Klik de beelden aan voor deze plaatsing.</span>${(r.vis || []).length > 1 ? `<div class="seg two inl" role="group"><button data-samen="0" aria-pressed="${!r.samen}">Aparte varianten (,)</button><button data-samen="1" aria-pressed="${!!r.samen}">Samen in één ad (+)</button></div>` : ""}</div>
         <div class="mpvg">${[...P.vis].sort((a, b) => (b.model === r.model) - (a.model === r.model)).map(v => `<button class="mpvt${(r.vis || []).includes(v.code) ? " on" : ""}${v.model !== r.model ? " ander" : ""}" data-vk="${esc(v.code)}"><img src="${esc(v.src)}" alt=""><span><b>${esc(v.code)}</b>${esc(v.soort)}</span></button>`).join("")}</div></div>` : ""}
       ${open ? `<div class="mpcopy">${sp.copy.map(([k, l, m]) => { const t = r.copy[k] || "", over = t.length > m;
@@ -2092,8 +2105,8 @@ function renderMp() {
       <div class="field"><label>KPI</label><input data-b="kpi" value="${esc(P.kpi)}"></div>
       <div class="field"><label>Leeftijd</label><input data-b="leeftijd" value="${esc(P.leeftijd)}"></div>
       <div class="field"><label>Mediabudget (EUR)</label><input type="number" min="0" step="500" data-b="mbudget" value="${esc(P.mbudget)}"></div>
-      <div class="field"><label>Talen</label><div class="mpchips">${["NL", "FR", "EN", "DE"].map(t => chip("talen", t, P.talen.includes(t))).join("")}</div></div>
-      <div class="field"><label>Markten</label><div class="mpchips">${["Nederland", "België", "Duitsland"].map(t => chip("markten", t, P.markten.includes(t))).join("")}</div></div>
+      <div class="field"><label>Talen</label><div class="mpchips">${P.talenOpts.map(t => chip("talen", t, P.talen.includes(t))).join("")}${addChip("talen", "Taal", "bv. IT of Italiaans")}</div></div>
+      <div class="field"><label>Markten</label><div class="mpchips">${P.marktOpts.map(t => chip("markten", t, P.markten.includes(t))).join("")}${addChip("markten", "Markt", "bv. Luxemburg")}</div></div>
       <div class="field"><label>Geslacht</label><div class="mpchips">${["Alle", "Man", "Vrouw"].map(t => chip("geslacht", t, P.geslacht === t)).join("")}</div></div>
     </div></div>
   <div class="card mpcard"><div class="toolbar"><div><span class="over">Stap 2</span><h3>Beelden</h3><div class="note">Elk beeld krijgt een code. Die code kies je per plaatsing en gaat mee in de Excel-export, de naamgeving en de UTM-tags.</div></div><button class="btn sm" id="mpVAdd">Beelden toevoegen</button><input type="file" id="mpVF" accept="image/*" multiple hidden></div>
@@ -2102,9 +2115,11 @@ function renderMp() {
       <button class="mpvadd" id="mpVAdd2"><b>+</b><span>Sleep beelden hierheen</span></button></div></div>
   <div class="card mpcard"><div class="toolbar"><div><span class="over">Stap 3</span><h3>Plaatsingen</h3><div class="note">Per rij een model, kanaal en plaatsing. Formaten, naamgeving en het verwachte resultaat vult de tool zelf in.</div></div><button class="btn sm" id="mpAdd">Plaatsing toevoegen</button></div>
     <div class="mphead"><span></span><span>Model</span><span>Kanaal</span><span>Plaatsing</span><span>Fase</span><span>Start</span><span>Einde</span><span>Budget</span><span>Verwacht</span><span></span></div>
-    <div class="mprows">${P.rijen.map(row).join("")}</div></div>
+    <datalist id="dl-m">${models.map(m => `<option value="${esc(m)}">`).join("")}</datalist><datalist id="dl-k">${Object.keys(MPK).map(k => `<option value="${esc(k)}">`).join("")}</datalist>
+    <div class="mprows">${P.rijen.map(row).join("")}<button class="mpaddrow" id="mpAdd2"><b>+</b> Plaatsing toevoegen</button></div>
+    <p class="note" style="margin:10px 0 0">Model, kanaal en plaatsing mag je vrij intypen. Iets wat de tool nog niet kent, krijgt het label "Apart door het team" tot er een template voor is.</p></div>
   <div class="card mpcard"><div class="toolbar"><div><span class="over">Stap 4</span><h3>Overzicht</h3><div class="note">Verwachte resultaten op basis van de benchmarks. Dit zijn de voorbeeldwaarden uit de iO-template tot je jullie eigen benchmarks inlaadt.</div></div>
-      <div class="exbtns"><button class="btn sm ghost" id="mpXls">Alleen Excel</button><button class="btn sm line" id="mpZip">Excel met beelden (.zip)</button><button class="btn sm" id="mpGo"${w.some(x => /geen model|geen budget|einddatum/.test(x)) ? " disabled" : ""}>Gebruiken in de tool</button></div></div>
+      <div class="exbtns"><button class="btn sm ghost" id="mpXls">Alleen Excel</button><button class="btn sm line" id="mpZip">Excel met beelden (.zip)</button><button class="btn sm" id="mpGo"${w.some(x => /geen model|geen budget|einddatum|ontbreekt\./.test(x)) ? " disabled" : ""}>Gebruiken in de tool</button></div></div>
     <div class="mpkpi"><div><span>Ingepland budget</span><b>${eur(tot)}</b><div class="rbar"><i style="width:${Math.min(100, P.mbudget ? tot / P.mbudget * 100 : 0)}%${tot > P.mbudget ? ";background:var(--bad)" : ""}"></i></div><small>van ${eur(+P.mbudget || 0)} mediabudget</small></div>
       ${Object.entries(vs).map(([k, n]) => `<div><span>Verwacht, ${k}</span><b>${nl(n)}</b></div>`).join("")}<div><span>Assets uit templates</span><b>${nAssets}</b><small>formaten × talen × markten × beelden</small></div></div>
     ${w.length ? `<ul class="mpwarn">${w.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="note mpok">Alles klopt. Je kan het plan gebruiken of exporteren.</p>`}
@@ -2112,6 +2127,11 @@ function renderMp() {
     ${bOpen ? `<div class="scroll"><table class="plan mpbt"><thead><tr><th>Fase</th><th>Meet</th>${["Meta", "Google", "YouTube", "LinkedIn", "TikTok", "Pinterest"].map(x => `<th class="num">${x}</th>`).join("")}</tr></thead><tbody>${Object.entries(FASES).map(([k, F]) => `<tr><td><b>${F.naam}</b></td><td>${F.r}</td>${["Meta", "Google", "YouTube", "LinkedIn", "TikTok", "Pinterest"].map(x => `<td class="num"><input type="number" step="0.01" data-bf="${k}" data-bp="${x}" value="${P.bench[k] && P.bench[k][x] != null ? P.bench[k][x] : ""}" placeholder="n.v.t."></td>`).join("")}</tr>`).join("")}</tbody></table></div>` : ""}
   </div>`;
 }
+function mpVoegToe(P) { const i = $("#mpBuild").querySelector("[data-addv]"); if (!i) return false; let v = i.value.trim(); if (!v) { i.focus(); return false; }
+  const g = i.dataset.addv; if (g === "talen" && v.length <= 3) v = v.toUpperCase(); else v = v.charAt(0).toUpperCase() + v.slice(1);
+  const opts = g === "talen" ? P.talenOpts : P.marktOpts; if (!opts.some(x => x.toLowerCase() === v.toLowerCase())) opts.push(v);
+  const sel = opts.find(x => x.toLowerCase() === v.toLowerCase()); if (!P[g].includes(sel)) P[g].push(sel); P.adding = null; return true; }
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.addv) { e.preventDefault(); if (mpVoegToe(mp())) { save(); renderMp(); } } });
 function mpModus(m) { S.mpModus = m; $("#mpSeg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mpm === m));
   $("#planDrop").hidden = m === "maak"; $("#planOut").hidden = m === "maak"; $("#mpBuild").hidden = m !== "maak"; renderMp(); }
 document.addEventListener("click", e => {
@@ -2120,7 +2140,10 @@ document.addEventListener("click", e => {
   const P = mp(), rEl = e.target.closest("[data-mpr]"), r = rEl && P.rijen.find(x => x.id === rEl.dataset.mpr);
   const ch = e.target.closest("[data-mpc]");
   if (ch) { const g = ch.dataset.mpc, v = ch.dataset.v; if (g === "geslacht") P.geslacht = v; else { const a = P[g]; P[g] = a.includes(v) ? (a.length > 1 ? a.filter(x => x !== v) : a) : [...a, v]; } }
-  else if (e.target.closest("#mpAdd")) { const l = P.rijen[P.rijen.length - 1] || {}, m = l.model || film().naam, v = P.vis.find(x => x.model === m && x.soort === "Packshot"); P.rijen.push({id: "r" + Date.now(), model: m, kanaal: "Meta", pl: "Feed", fase: P.doel, start: P.start, einde: P.einde, budget: 1000, dg: l.dg || "", copy: {}, vis: v ? [v.code] : [], samen: false}); }
+  else if (e.target.closest("[data-mpadd]")) { P.adding = e.target.closest("[data-mpadd]").dataset.mpadd; save(); renderMp(); const i = $("#mpBuild").querySelector("[data-addv]"); if (i) i.focus(); return; }
+  else if (e.target.closest("[data-addx]")) P.adding = null;
+  else if (e.target.closest("[data-addok]")) { if (!mpVoegToe(P)) return; }
+  else if (e.target.closest("#mpAdd,#mpAdd2")) { const l = P.rijen[P.rijen.length - 1] || {}, m = l.model || film().naam, v = P.vis.find(x => x.model === m && x.soort === "Packshot"); P.rijen.push({id: "r" + Date.now(), model: m, kanaal: "Meta", pl: "Feed", fase: P.doel, start: P.start, einde: P.einde, budget: 1000, dg: l.dg || "", copy: {}, vis: v ? [v.code] : [], samen: false}); }
   else if (r && e.target.closest("[data-mpdel]")) P.rijen = P.rijen.filter(x => x !== r);
   else if (r && e.target.closest("[data-mpcopy]")) P.open = P.open === r.id ? null : r.id;
   else if (r && e.target.closest("[data-mpvis]")) P.openV = P.openV === r.id ? null : r.id;
@@ -2158,10 +2181,11 @@ function mpInput(e, hard) {
   else if (t.dataset.bf) { P.bench[t.dataset.bf] = P.bench[t.dataset.bf] || {}; if (t.value === "") delete P.bench[t.dataset.bf][t.dataset.bp]; else P.bench[t.dataset.bf][t.dataset.bp] = +t.value; }
   else { const rEl = t.closest("[data-mpr]"); if (!rEl) return; const r = P.rijen.find(x => x.id === rEl.dataset.mpr);
     if (t.dataset.cp) { r.copy[t.dataset.cp] = t.value; const l = t.previousElementSibling && t.previousElementSibling.querySelector("span"), m = +(l && l.textContent.split("/")[1]); if (l) { l.textContent = `${t.value.length}/${m}`; l.className = t.value.length > m ? "mpover" : ""; } }
-    else if (t.dataset.k) { r[t.dataset.k] = t.type === "number" ? +t.value : t.value; if (t.dataset.k === "kanaal") r.pl = Object.keys(MPK[r.kanaal])[0]; } }
+    else if (t.dataset.k) { r[t.dataset.k] = t.type === "number" ? +t.value : t.value; if (t.dataset.k === "model" && hard) { r.vis = (r.vis || []).filter(c => (P.vis.find(v => v.code === c) || {}).model === r.model); if (!r.vis.length) { const v = P.vis.find(x => x.model === r.model && x.soort === "Packshot"); if (v) r.vis = [v.code]; } }
+    if (t.dataset.k === "kanaal" && hard) r.pl = MPK[r.kanaal] ? (MPK[r.kanaal][r.pl] ? r.pl : Object.keys(MPK[r.kanaal])[0]) : r.pl; } }
   save();
   if (hard || t.tagName === "SELECT" || t.type === "date") { const a = document.activeElement, id = a && a.dataset ? JSON.stringify(a.dataset) : null; renderMp(); }
-  else if (!t.dataset.cp) { clearTimeout(mpInput.t); mpInput.t = setTimeout(() => { const sel = [t.closest("[data-mpr]") && t.closest("[data-mpr]").dataset.mpr, t.dataset.k || t.dataset.b || t.dataset.bf + t.dataset.bp, t.selectionStart];
+  else if (!t.dataset.cp && !t.list && t.dataset.k !== "fk") { clearTimeout(mpInput.t); mpInput.t = setTimeout(() => { const sel = [t.closest("[data-mpr]") && t.closest("[data-mpr]").dataset.mpr, t.dataset.k || t.dataset.b || t.dataset.bf + t.dataset.bp, t.selectionStart];
       renderMp(); const q = sel[0] ? `[data-mpr="${sel[0]}"] [data-k="${t.dataset.k}"]` : t.dataset.b ? `[data-b="${t.dataset.b}"]` : `[data-bf="${t.dataset.bf}"][data-bp="${t.dataset.bp}"]`;
       const n = $("#mpBuild").querySelector(q); if (n) { n.focus(); try { n.setSelectionRange(sel[2], sel[2]); } catch (x) {} } }, 500); }
 }
