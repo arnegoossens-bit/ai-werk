@@ -742,6 +742,13 @@ body.klant .ioonly{display:none!important}
 .agok .agmsg{max-width:none}
 body.klant .agok{display:none}
 </style>
+<style>
+.aggold{margin:0;font-size:13px;padding:10px 12px;border-radius:12px;border:1px solid var(--line)}
+.aggold.ok{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.aggold.warn{background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.aggoud .chip{cursor:default;display:inline-flex;align-items:center;gap:6px}
+.agx{background:none;border:0;color:inherit;cursor:pointer;font-size:14px;padding:0 2px;line-height:1}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1689,6 +1696,8 @@ function voorstelHtml(v, ctx) {
   return `<div class="agmsg ag"><b>Agent</b><p>Zo heb ik het begrepen:</p><ul class="agdelen">${v.zin.delen.map(d => `<li>${esc(d.label)}</li>`).join("")}</ul>
     <div class="aglbl">Geldt voor</div><div class="chips">${opties.map(([k, l]) => `<button class="chip" data-agsc="${k}" aria-pressed="${sc === k}">${l}</button>`).join("")}</div>
     <div class="aglbl">Voorbeeld op ${esc(f.naam)}, met de langste tekst: ervoor en erna</div><div class="agprev" id="agPrev${ctx}"></div>
+    ${sc !== "ad" ? (() => { const g = GOUD(); if (!g.length) return `<div class="aglbl">Gouden set</div><p class="note" style="margin:0">Nog geen gouden set. Voeg bij de iO-check goedgekeurde ads toe die perfect zijn, dan test de agent elke nieuwe regel eerst daarop.</p>`;
+      const r = goudCheck({scope: v.scope, delen: v.zin.delen}); return `<div class="aglbl">Gouden set (${g.length} ads)</div>${r.length ? `<p class="aggold warn"><b>${r.length} van de ${g.length} goedgekeurde ads ${r.length === 1 ? "verandert" : "veranderen"} door deze regel:</b> ${r.map(x => esc(x.naam)).join(", ")}. Kijk het voorbeeld goed na voor je bewaart.</p>` : `<p class="aggold ok"><b>Geen enkele ad uit de gouden set verandert.</b> De regel raakt enkel nieuwe teksten.</p>`}`; })() : ""}
     <div class="agbtns"><button class="btn sm" data-ag="bewaar">${sc === "ad" ? "Toepassen op deze ad" : "Bewaren als regel"}</button><button class="btn sm ghost" data-ag="weg">Annuleren</button></div></div>`;
 }
 function voorstelTeken(v, ctx) {
@@ -1721,6 +1730,8 @@ function renderAgent() {
     <div class="agchat">${chat}${agentVoorstel && agentVoorstel.ctx === "merk" ? voorstelHtml(agentVoorstel, "merk") : ""}</div>
     ${klant ? "" : `<div class="aginput"><textarea id="agIn" rows="2" placeholder="Bv. de kop mag in de stories maximaal 2 regels zijn"></textarea><button class="btn" id="agGo">Naar de agent</button></div>
     <div class="chips agvb">${["Kop maximaal 1 regel", "Maak de subregel 10% groter", "€ en het bedrag blijven altijd samen", "Kop in de story nooit kleiner dan 80%"].map(x => `<button class="chip" data-agvb="${esc(x)}">${esc(x)}</button>`).join("")}</div>`}
+    <h4 class="aglbl" style="margin-top:20px">Gouden set van Gazelle</h4>
+    ${GOUD().length ? `<div class="chips aggoud">${GOUD().map((g, i) => `<span class="chip">${esc(g.naam)}${klant ? "" : ` <button class="agx" data-goudx="${i}" aria-label="Uit de gouden set">×</button>`}</span>`).join("")}</div><p class="note" style="margin:8px 0 0">${(() => { const r = goudCheck(null); return r.length ? `<b style="color:var(--warn)">${r.length} ${r.length === 1 ? "ad ziet" : "ads zien"} er nu anders uit dan toen ${r.length === 1 ? "hij" : "ze"} goedgekeurd ${r.length === 1 ? "werd" : "werden"}:</b> ${r.map(x => esc(x.naam)).join(", ")}.` : "Alle ads uit de gouden set zien er nog precies zo uit als bij hun goedkeuring."; })()}</p>` : `<p class="note">Nog leeg. Bij de iO-check kan je een goedgekeurde ad die perfect is toevoegen aan de gouden set; elke nieuwe regel wordt er eerst op getest.</p>`}
     <h4 class="aglbl" style="margin-top:20px">Regels van de agent voor Gazelle</h4>
     ${A.regels.length ? `<div class="agregels">${A.regels.slice().reverse().map(r => `<div class="agregel${r.aan ? "" : " uit"}"><div><b>${r.delen.length ? esc(r.delen.map(d => d.label).join(" · ")) : "Instructie: " + esc(r.tekst)}</b><small>Regel ${r.n} · ${scopeTxt(r)} · ${esc(r.wie)}, ${tijd(r.t)} · ${r.bron ? esc(r.bron) : "uit de chat"}${r.delen.length ? "" : " · nog niet automatisch gemeten"}</small><small class="agq">"${esc(r.tekst)}"</small></div>${klant ? `<span class="tag">${r.aan ? "Actief" : "Uit"}</span>` : `<button class="btn sm ${r.aan ? "line" : ""}" data-agtog="${r.id}">${r.aan ? "Uitzetten" : "Weer aanzetten"}</button>`}</div>`).join("")}</div>` : `<p class="note">Nog geen regels. Wat je hier of bij de iO-check aan de agent zegt, komt in deze lijst, met wie, wanneer en waarom.</p>`}`;
   if (agentVoorstel && agentVoorstel.ctx === "merk") voorstelTeken(agentVoorstel, "merk");
@@ -1738,6 +1749,7 @@ document.addEventListener("click", e => {
   const ctx = inMerk ? "merk" : "ok", A = AGT();
   const vb = e.target.closest("[data-agvb]"); if (vb) { $("#agIn").value = vb.dataset.agvb; $("#agIn").focus(); return; }
   if (e.target.id === "agGo") { const v = ($("#agIn").value || "").trim(); if (v) agentStuur(v, "merk"); return; }
+  const gx = e.target.closest("[data-goudx]"); if (gx) { GOUD().splice(+gx.dataset.goudx, 1); save(); renderAgent(); return; }
   const tg = e.target.closest("[data-agtog]"); if (tg) { const r = A.regels.find(x => x.id === tg.dataset.agtog); r.aan = !r.aan; const nv = nieuweVersiesNaRegel(); save(); renderAgent(); renderAll(); toast(`Regel ${r.n} ${r.aan ? "weer aan" : "uitgezet"}.${nv ? ` ${nv} ${nv === 1 ? "ad wacht" : "ads wachten"} als nieuwe versie op de iO-check.` : ""}`); return; }
   const sc = e.target.closest("[data-agsc]"); if (sc && agentVoorstel) { agentVoorstel.scope = sc.dataset.agsc; ctx === "merk" ? renderAgent() : renderOk(); return; }
   const b = e.target.closest("[data-ag]"); if (!b || !agentVoorstel) return; const act = b.dataset.ag, v = agentVoorstel;
@@ -1755,6 +1767,22 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("keydown", e => { if (e.target.id === "agIn" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#agGo").click(); } if (e.target.id === "agFb" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.querySelector("[data-act=\"fb\"]")?.click(); } });
+
+
+/* ---------- gouden set: ads die de klant al perfect vond ----------
+   Elke nieuwe regel of templatewijziging wordt eerst getest op deze ads. Verandert er iets, dan zie je dat vóór je bewaart. */
+const GOUD = () => { const A = AGT(); if (!A.goud) A.goud = []; return A.goud; };
+function adHash(f, fk, L) { const cv = document.createElement("canvas"); drawAd(cv, fk, f, L, 0.12); const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let h = 2166136261; for (let i = 0; i < d.length; i += 7) { h ^= d[i]; h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
+function goudToevoegen(f, P, ver) {
+  const L = langsVan(f)[0], g = GOUD(); let n = 0;
+  for (const fk of PLAT[P].fks) { if (g.some(x => x.fid === f.id && x.fk === fk && x.P === P)) continue;
+    const v = {...f, agentRegels: [], ...ver.snap}; g.push({fid: f.id, P, fk, L, snap: JSON.parse(JSON.stringify(ver.snap)), hash: adHash(v, fk, L), t: Date.now(), naam: `${f.naam} · ${PLAT[P].naam} · ${fk}`}); n++; }
+  save(); return n;
+}
+function goudCheck(extraRegel) { // welke gouden ads veranderen met de huidige regels plus deze nieuwe?
+  return GOUD().filter(g => { const f = S.films.find(x => x.id === g.fid); if (!f) return false;
+    const v = {...f, ...g.snap, __extra: extraRegel ? [extraRegel] : []}; delete v.agentRegels; return adHash(v, g.fk, g.L) !== g.hash; });
+}
 
 /* ---------- merk ---------- */
 const MERK0 = () => ({kleuren: [{naam: "Navy", hex: NAVY, rol: "Tekst en logo"}, {naam: "Mint", hex: MINT, rol: "Achtergrond"}, {naam: "Khaki", hex: KHAKI, rol: "Achtergrond"}],
@@ -1970,7 +1998,7 @@ function renderOk() {
   } else {
     if (st === "chg" || (st !== "check" && veranderd(f, x))) dec.innerHTML = veranderd(f, x) ? `<button class="btn sm" data-act="nieuw">Opslaan als versie ${x.versies.length + 1}</button><span class="note">De wijzigingen in Assets worden versie ${x.versies.length + 1}.</span>` : `<button class="btn sm" data-act="open">Aanpassen in Assets</button>`;
     else if (st === "check") dec.innerHTML = `<button class="btn sm" data-act="vrij">Gecheckt, klaarzetten voor Gazelle</button><button class="btn sm ghost" data-act="open">Nog aanpassen</button>`;
-    else dec.innerHTML = `<span class="note">${st === "ok" ? `Goedgekeurd: ${pubNa(f)}.` : "Wacht op het oordeel van Gazelle."}</span><button class="btn sm ghost" data-act="open">Openen in Assets</button>`;
+    else dec.innerHTML = `<span class="note">${st === "ok" ? `Goedgekeurd: ${pubNa(f)}.` : "Wacht op het oordeel van Gazelle."}</span><button class="btn sm ghost" data-act="open">Openen in Assets</button>${st === "ok" ? (GOUD().some(g => g.fid === f.id && g.P === P) ? `<span class="tag ok"><span class="d"></span>In de gouden set</span>` : `<button class="btn sm line" data-act="goud">Aan gouden set toevoegen</button>`) : ""}`;
     dec.insertAdjacentHTML("afterend", `<div class="agok" id="agOk"><div class="aglbl">Feedback aan de agent</div>${agentVoorstel && agentVoorstel.ctx === "ok" && agentVoorstel.fid === f.id && agentVoorstel.P === P ? `<div class="agmsg jij"><b>${esc(IO)}</b><p>${esc(agentVoorstel.zin.tekst)}</p></div>` + voorstelHtml(agentVoorstel, "ok") : `<div class="aginput"><input id="agFb" placeholder="Bv. kop mag groter, of: subregel op één regel"><button class="btn sm" data-act="fb">Naar de agent</button></div><p class="note" style="margin:6px 0 0">De agent past het toe als nieuwe versie en vraagt of het eenmalig is of een regel voor Gazelle.</p>`}</div>`);
   }
   dec.addEventListener("click", e => {
@@ -1982,6 +2010,7 @@ function renderOk() {
     else if (act === "nieuw") okNieuw(f.id, P);
     else if (act === "vrij") okVrij(f.id, P);
     else if (act === "open") { setTab("studio"); }
+    else if (act === "goud") { const n = goudToevoegen(f, P, ver); renderOk(); toast(`${n} ${n === 1 ? "ad" : "ads"} toegevoegd aan de gouden set. Nieuwe regels worden er eerst op getest.`); }
   });
   const agb = document.querySelector('#agOk [data-act="fb"]'); if (agb) agb.addEventListener("click", () => { const v = ($("#agFb").value || "").trim(); if (v) agentStuur(v, "ok", {fid: f.id, P}); });
   if (agentVoorstel && agentVoorstel.ctx === "ok" && agentVoorstel.fid === f.id && agentVoorstel.P === P) voorstelTeken(agentVoorstel, "ok");
