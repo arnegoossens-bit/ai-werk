@@ -743,7 +743,7 @@ body{padding-bottom:44px}
       <div class="card" style="margin-top:18px">
         <div class="ph"><h3>Fixed template rules</h3></div>
         <ul class="rules">
-          <li>Accent frame (yellow by default) 50 px from the edge, 18 px thick (measured on the Cine K ads).</li>
+          <li>Accent frame (yellow by default) 50 px from the edge and 18 px thick in 4:5 and 9:16. In 1:1 it sits against the edge, 20 px thick, with the label at 67/61 px, like the Cine K square ads. With Discovery Screening the frame sits against the edge in every format, 14 px thick.</li>
           <li>Label top left, title and button centred at the bottom, never over a face: the image focus shifts the image when needed.</li>
           <li>Long titles and labels shrink automatically until they fit. A word is never split.</li>
           <li>9:16 keeps 280 px at the top and 400 px at the bottom clear for the Stories and Reels interface.</li>
@@ -820,6 +820,8 @@ const LOGO_WORD = "M68.8655 34.5783V15.0281H72.5247V34.578L68.8655 34.5783ZM61.5
 
 /* ---------- vaste template-maten (gelijk aan de Figma-component) ---------- */
 const YEL = "#FFE074", INSET = 50, STROKE = 18, PADX = 44, MAXW = 824, LABELMAX = 290;
+/* kadergeometrie, gemeten in de Meta Ad Library (2 dec): Cine K 4:5 en 9:16 kader 50 px naar binnen, 18 px dik; Cine K 1:1 kader tegen de rand, 20 px dik, label op 67/61; Discovery Screening kader tegen de rand, 14 px dik, in elk formaat */
+const frameGeo = (fk, accV) => String(accV).toUpperCase() === "#F00B6D>#B6359C" ? {inset:0, stroke:14, lx:null, ly:null} : fk === "1:1" ? {inset:0, stroke:20, lx:67, ly:61} : {inset:INSET, stroke:STROKE, lx:null, ly:null};
 const FMT = {
   "4:5":  {w:1080, h:1350, top:108, bottom:124, title:104, grad:0.40, naam:"Feed 4:5", plaatsing:"Facebook and Instagram feed", bestand:"1080x1350"},
   "9:16": {w:1080, h:1920, top:280, bottom:400, title:104, grad:0.45, naam:"Stories and Reels 9:16", plaatsing:"Stories, Reels, TikTok in-feed", bestand:"1080x1920"},
@@ -918,7 +920,8 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   c.setTransform(k, 0, 0, k, 0, 0);
   c.fillStyle = "#0F0F0F"; c.fillRect(0, 0, W, H);
   const ACCV = accentOf(f), ACC = accTop(ACCV), INK = inkOn(ACC), DATEC = lumi(ACC) > .3 ? ACC : "#FFFFFF";
-  let FRAME = ACC; if (accBot(ACCV) !== ACC) { FRAME = c.createLinearGradient(0, INSET, 0, H - INSET); FRAME.addColorStop(0, ACC); FRAME.addColorStop(1, accBot(ACCV)); }
+  const G = frameGeo(fk, ACCV);
+  let FRAME = ACC; if (accBot(ACCV) !== ACC) { FRAME = c.createLinearGradient(0, G.inset, 0, H - G.inset); FRAME.addColorStop(0, ACC); FRAME.addColorStop(1, accBot(ACCV)); }
   const t = textsFor(f, L);
   const img = getImg(f);
   if (img) {
@@ -932,11 +935,11 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   const th = F.top + 260; g = c.createLinearGradient(0, 0, 0, th);
   g.addColorStop(0, "rgba(0,0,0,0.45)"); g.addColorStop(1, "rgba(0,0,0,0)");
   c.fillStyle = g; c.fillRect(0, 0, W, th);
-  c.strokeStyle = FRAME; c.lineWidth = STROKE;
-  c.strokeRect(INSET + STROKE / 2, INSET + STROKE / 2, W - 2 * INSET - STROKE, H - 2 * INSET - STROKE);
+  c.strokeStyle = FRAME; c.lineWidth = G.stroke;
+  c.strokeRect(G.inset + G.stroke / 2, G.inset + G.stroke / 2, W - 2 * G.inset - G.stroke, H - 2 * G.inset - G.stroke);
   const boxes = {};
   // label linksboven
-  const lx = INSET + STROKE + PADX; let labelBottom = F.top + 97;
+  const lx = G.lx != null ? G.lx : INSET + STROKE + PADX, ltop = G.ly != null ? G.ly : F.top; let labelBottom = ltop + 97;
   if (t.lb) {
     const fs = '900 34px "Fira Sans Condensed"'; let fb = '900 118px "Fira Sans Condensed"';
     c.font = fs; if ("letterSpacing" in c) c.letterSpacing = "1.36px";
@@ -945,7 +948,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
     c.font = fb; let bw = c.measureText(t.lb).width;
     let bsz = 118; if (bw > LABELMAX) { bsz = Math.floor(118 * LABELMAX / bw); fb = `900 ${bsz}px "Fira Sans Condensed"`; c.font = fb; bw = c.measureText(t.lb).width; }
     const mb = metr(c, fb);
-    const bh = bsz * 0.82, lh = Math.max(sw, bh); labelBottom = F.top + lh;
+    const bh = bsz * 0.82, lh = Math.max(sw, bh); labelBottom = ltop + lh;
     c.fillStyle = ACC;
     c.save(); c.translate(lx, labelBottom); c.rotate(-Math.PI / 2);
     c.font = fs; if ("letterSpacing" in c) c.letterSpacing = "1.36px";
@@ -956,7 +959,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
     c.font = fb; c.textAlign = "left";
     const btop = labelBottom - bh;
     c.fillText(t.lb, lx + 34 + 6, btop + (bh - (mb.a + mb.d)) / 2 + mb.a);
-    boxes.label = [lx, F.top, 34 + 6 + bw, lh];
+    boxes.label = [lx, ltop, 34 + 6 + bw, lh];
   }
   // titel: automatisch kleiner tot elk woord past, nooit afbreken
   let tfs = F.title, lines;
@@ -1001,7 +1004,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   y += ctaH;
   let lgx, lgy;
   if (logoOnder) { lgx = W / 2 - LW / 2; lgy = y + 26 + 18 + 26; }
-  else { lgx = W - INSET - STROKE - PADX - LW; lgy = labelBottom - LH - 8; }
+  else { lgx = W - lx - LW; lgy = labelBottom - LH - 8; }
   c.save(); c.translate(lgx, lgy); c.scale(LW / 190, LH / 40); c.fillStyle = "#FFFFFF"; c.fill(star, "evenodd"); c.fill(word, "evenodd"); c.restore();
   boxes.logo = [lgx, lgy, LW, LH];
   // alleen in de preview: safe zones en uitlichting
