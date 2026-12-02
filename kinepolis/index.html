@@ -925,7 +925,7 @@ const arrow = new Path2D("M5 12h14M13 6l6 6-6 6");
    Discovery Screening: kader tegen de rand 14 px, verloop #F00B6D -> #B6359C; logo in kader bovenaan.
    Movie Classics: rood #C9112F met textuur, lampjes om een crèmekleurig paneel #FEEFB4, COMING SOON goud #FCCF6E,
    titel #241F1E, datum #E32230. */
-const TPLS = {std:"Standard (frame + label)", ds:"Discovery Screening", mc:"Movie Classics · Coming soon"};
+const TPLS = {std:"Cine K · yellow frame + label", ds:"Discovery Screening · pink", mc:"Movie Classics · red, Coming soon"};
 const tplOf = f => (f && f.tpl) || "std";
 const ctaInImg = f => f.ctaImg != null ? f.ctaImg : tplOf(f) === "std";
 const DS_CAP = 106.050, DS_W1 = 458.414, DS_W2 = 447.871, DS_GAP = 41.138;
@@ -1334,7 +1334,7 @@ function renderCtl() {
     <div class="over">Film</div><h3>${esc(f.naam)}</h3>
     <div class="grp"><div class="gh">Template</div>
       <div class="field"><label for="i-tpl">Series template</label><select id="i-tpl">${opts(TPLS, tplOf(f))}</select></div>
-      <p class="note" style="margin:6px 0 0">${tplOf(f) === "ds" ? "Discovery Screening layout as in Kinepolis' own ads: pink to purple frame and logo, date line in white." : tplOf(f) === "mc" ? "Movie Classics layout as in Kinepolis' own ads: red background, marquee lights, Coming soon." : "Cine K style: accent frame and label, title, date line and button."}</p></div>
+      <p class="note" style="margin:6px 0 0">${tplOf(f) === "ds" ? "Discovery Screening layout as in Kinepolis' own ads: pink to purple frame and logo, date line in white." : tplOf(f) === "mc" ? "Movie Classics layout as in Kinepolis' own ads: red background, marquee lights, Coming soon." : "Cine K layout as in Kinepolis' own ads: yellow frame and label (colour adjustable below), title, date line and button."}</p></div>
     <div class="grp"><div class="gh">Title</div>
       <div class="field"><label for="i-tNL">Dutch</label><input id="i-tNL" value="${esc(f.titel.NL)}"></div>
       <div class="field"><label for="i-tFR">French</label><input id="i-tFR" value="${esc(f.titel.FR)}"></div></div>
