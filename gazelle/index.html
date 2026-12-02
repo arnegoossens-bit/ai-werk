@@ -714,6 +714,34 @@ body.klant .ioonly{display:none!important}
 .runlist li.wacht{opacity:.5}.runlist b{font-size:13px;display:block}.runlist small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .runlist li>span{font-size:12px;color:var(--muted)}.runlist li.warn>span{color:var(--warn)}.runlist li.ok>span{color:var(--ok)}
 </style>
+<style>
+/* praten met de agent */
+.agchat{display:flex;flex-direction:column;gap:12px;margin:14px 0}
+.agmsg{max-width:760px;border:1px solid var(--line);border-radius:16px;padding:12px 16px;background:var(--field)}
+.agmsg b{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.agmsg p{margin:0;font-size:14px;line-height:1.5}
+.agmsg.jij{align-self:flex-end;background:var(--accent-soft);border-color:transparent}
+.agmsg.ag{align-self:flex-start}
+.agdelen{margin:8px 0 4px 18px;padding:0;font-size:14px;font-weight:600}
+.aglbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 8px}
+.agprev{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.agprev .c{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.agprev .c span{font-size:11.5px;color:var(--muted)}
+.agprev canvas{border-radius:8px;border:1px solid var(--line)}
+.agbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.aginput{display:flex;gap:10px;align-items:stretch}
+.aginput textarea,.aginput input{flex:1;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:10px 14px;color:var(--ink);font:inherit;font-size:14px;resize:vertical;outline:none}
+.aginput textarea:focus,.aginput input:focus{border-color:var(--accent)}
+.agvb{margin-top:10px}
+.agregels{display:flex;flex-direction:column;gap:10px}
+.agregel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.agregel small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.agregel .agq{font-style:italic}
+.agregel.uit{opacity:.55}
+.agok{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
+.agok .agmsg{max-width:none}
+body.klant .agok{display:none}
+</style>
 </head>
 <body>
 <div class="app">
@@ -880,6 +908,7 @@ body.klant .ioonly{display:none!important}
 
     <section id="p-merk" hidden>
       <div class="card" id="merkLib"></div>
+      <div class="card ioonly" style="margin-top:18px" id="agentCard"></div>
       <div class="card" style="margin-top:18px" id="tovCard">
         <div class="toolbar"><div><h3>Tone of voice</h3><div class="note">Hiermee schrijft de AI nieuwe varianten voor DCO. Opgesteld uit de eigen ads van Gazelle (Meta Ad Library, 27/11). Aanvullen kan, of laad een brandbook-tekst in.</div></div>
           <div class="l" style="display:flex;gap:8px"><button class="btn sm line" id="tovLoad">Brandbook laden (.txt of .md)</button><button class="btn sm ghost" id="tovReset">Standaard</button></div></div>
@@ -1111,14 +1140,14 @@ function getImg(f) {
 
 /* ---------- de renderer: tekent het Figma-template op canvas ---------- */
 // tekst die niet past wordt kleiner en mag over twee regels; een woord wordt nooit afgebroken
-function regels(c, txt, size, maxW, maxL) {
-  let s = size, lines;
+function regels(c, txt, size, maxW, maxL, minS) {
+  let s = size, lines; const ondergrens = minS || size * 0.55;
   for (;;) {
     c.font = `500 ${s}px ${GZF}`;
-    const w = String(txt || "").split(/\s+/).filter(Boolean); lines = []; let l = "";
+    const w = String(txt || "").split(/[ \t\n]+/).filter(Boolean); lines = []; let l = "";
     for (const x of w) { const t = l ? l + " " + x : x; if (c.measureText(t).width <= maxW || !l) l = t; else { lines.push(l); l = x; } }
     if (l) lines.push(l);
-    if ((lines.length <= maxL && !w.some(x => c.measureText(x).width > maxW)) || s <= size * 0.55) break;
+    if ((lines.length <= maxL && !w.some(x => c.measureText(x).width > maxW)) || s <= ondergrens) break;
     s -= 2;
   }
   return {lines, size: s};
@@ -1254,10 +1283,11 @@ function drawAdBase(cv, fk, f, L, k, opt = {}) {
   if (!P) { // liggend 1.91:1, voorstel van iO in de Gazelle-stijl: tekst links, fiets rechts, logo linksonder
     if (foto) { coverFZ(c, foto, 0, 0, W, H, f, fk); const g = c.createLinearGradient(0, 0, W * 0.6, 0); g.addColorStop(0, "rgba(0,20,50,.6)"); g.addColorStop(1, "rgba(0,20,50,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     else if (img) { const r = Math.min(600 / img.naturalWidth, 460 / img.naturalHeight), dw = img.naturalWidth * r, dh = img.naturalHeight * r; c.drawImage(img, 560 + (600 - dw) / 2, 80 + (460 - dh) / 2, dw, dh); }
-    c.fillStyle = ink; R1 = regels(c, t.kop, 62, 470, 2); c.font = `500 ${R1.size}px ${GZF}`; c.textBaseline = "alphabetic";
+    const AR = agentR(f, fk); t.kop = beschermd(t.kop, AR); t.sub = beschermd(t.sub, AR);
+    c.fillStyle = ink; R1 = regels(c, t.kop, 62 * AR.kopSchaal, 470, AR.kopMaxRegels || 2, minPx(62 * AR.kopSchaal, AR.kopMin)); c.font = `500 ${R1.size}px ${GZF}`; c.textBaseline = "alphabetic";
     let y = 150; R1.lines.forEach((ln, i) => { const m = c.measureText(ln); if (i === 0) y = 150 + (m.actualBoundingBoxAscent || R1.size * .74); c.fillText(ln, 64, y + i * R1.size * 1.04); });
     const o1 = y + (R1.lines.length - 1) * R1.size * 1.04 + R1.size * .24; boxes.kop = [64, 150, 470, o1 - 150];
-    R2 = regels(c, t.sub, 40, 470, 2); c.font = `500 ${R2.size}px ${GZF}`; let y2 = o1 + 30;
+    R2 = regels(c, t.sub, 40 * AR.subSchaal, 470, AR.subMaxRegels || 2, minPx(40 * AR.subSchaal, AR.subMin)); c.font = `500 ${R2.size}px ${GZF}`; let y2 = o1 + 30;
     R2.lines.forEach((ln, i) => { const m = c.measureText(ln); if (i === 0) y2 = o1 + 30 + (m.actualBoundingBoxAscent || R2.size * .74); c.fillText(ln, 64, y2 + i * R2.size * 1.1); });
     boxes.sub = [64, o1 + 30, 470, y2 + (R2.lines.length - 1) * R2.size * 1.1 + R2.size * .24 - o1 - 30];
     if (bOk) { const r = Math.min(96 / b.naturalHeight, 150 / b.naturalWidth), w = b.naturalWidth * r, h = b.naturalHeight * r, x = foto ? W - 48 - w : 560, y0 = foto ? 48 : 560 - h; c.drawImage(b, x, y0, w, h); boxes.badge = [x, y0, w, h]; }
@@ -1276,10 +1306,11 @@ function drawAdBase(cv, fk, f, L, k, opt = {}) {
     }
     if (foto) { c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 24 * k; }
     c.fillStyle = ink;
-    R1 = regels(c, t.kop, 90, 900, 2); const o1 = tekst(c, R1, h1, R1.size * 1.05);
+    const AR = agentR(f, fk); t.kop = beschermd(t.kop, AR); t.sub = beschermd(t.sub, AR);
+    R1 = regels(c, t.kop, 90 * AR.kopSchaal, 900, AR.kopMaxRegels || 2, minPx(90 * AR.kopSchaal, AR.kopMin)); const o1 = tekst(c, R1, h1, R1.size * 1.05);
     boxes.kop = [540 - o1.w / 2, h1, o1.w, o1.bottom - h1];
     const dy = Math.max(0, o1.bottom - (h1 + 89 * 0.98));
-    R2 = regels(c, t.sub, 60, 900, 2); const o2 = tekst(c, R2, sub0 + dy, R2.size * 1.1);
+    R2 = regels(c, t.sub, 60 * AR.subSchaal, 900, AR.subMaxRegels || 2, minPx(60 * AR.subSchaal, AR.subMin)); const o2 = tekst(c, R2, sub0 + dy, R2.size * 1.1);
     boxes.sub = [540 - o2.w / 2, sub0 + dy, o2.w, o2.bottom - sub0 - dy];
     if (foto) c.restore();
     if (bOk) {
@@ -1614,6 +1645,117 @@ $("#dict").addEventListener("input", e => {
 $("#zipLok").addEventListener("click", () => { const f = film(); zipFor(alleAssets(f), `GAZ_${slug(f.naam)}_${langsVan(f).join("-")}.zip`); });
 $("#zipAll").addEventListener("click", () => zipFor(S.films.flatMap(alleAssets), "GAZ_alle-modellen.zip"));
 
+
+/* ---------- praten met de agent: regels en feedback ----------
+   Eén algemene agent; wat per klant verschilt staat als regel in het klantprofiel.
+   Lagen: agent (code) > taal > klant > formaat > deze ad (eenmalig). De meest specifieke wint, schalen vermenigvuldigen.
+   In productie zet Claude de zin om in een regel; hier doet een eenvoudige lezer dat voor de herkenbare soorten.
+   Een regel gaat pas in na bevestiging, met voorbeeld ervoor en erna, en elke regel is een versie die je kan uitzetten. */
+const AGT = () => { if (!S.agent) S.agent = {regels: [], chat: []}; return S.agent; };
+const agentActief = () => AGT().regels.filter(r => r.aan);
+const FKWOORD = {"feed": "4:5", "4:5": "4:5", "story": "9:16", "stories": "9:16", "reels": "9:16", "9:16": "9:16", "vierkant": "1:1", "1:1": "1:1", "liggend": "1.91:1", "1.91:1": "1.91:1"};
+function leesZin(txt) {
+  const t = " " + txt.toLowerCase().replace(/[,.!?]/g, " ") + " ", d = [];
+  const sub = /subregel|onderregel|tweede regel|tagline/.test(t), wat = sub ? "sub" : "kop", Wat = sub ? "Subregel" : "Kop";
+  const reg = t.match(/(?:max(?:imaal|imum)?|hoogstens|niet meer dan|ten hoogste)\s+(\d|een|één|twee|drie)\s+regels?/) || t.match(/(?:op|in)\s+(een|één|1)\s+regel/);
+  if (reg) { const n = {een: 1, "één": 1, twee: 2, drie: 3}[reg[1]] || +reg[1]; d.push({key: wat + "MaxRegels", val: n, label: `${Wat}: maximaal ${n} ${n === 1 ? "regel" : "regels"}`}); }
+  const pct = t.match(/(\d+)\s*%/), mn = t.match(/(?:nooit|niet)\s+kleiner\s+dan\s+(\d+)\s*(%|px)?/);
+  if (mn) { const v = +mn[1], isP = mn[2] === "%" || (!mn[2] && v <= 100 && v > 40 && !/px/.test(t)); d.push({key: wat + "Min", val: isP ? v / 100 : v, unit: isP ? "%" : "px", label: `${Wat}: nooit kleiner dan ${v}${isP ? "% van de templategrootte" : " px"}`}); }
+  else if (/groter/.test(t)) { const v = pct ? +pct[1] : 10; d.push({key: wat + "Schaal", val: 1 + v / 100, label: `${Wat}: ${v}% groter`}); }
+  else if (/kleiner/.test(t)) { const v = pct ? +pct[1] : 10; d.push({key: wat + "Schaal", val: 1 - v / 100, label: `${Wat}: ${v}% kleiner`}); }
+  if (/€|euro|bedrag|prijs/.test(t) && /samen|afbreken|splitsen|scheiden/.test(t)) d.push({key: "samen", val: "€", label: "€ en het bedrag nooit van elkaar afbreken"});
+  const q = txt.match(/["'“‘]([^"'”’]{2,40})["'”’]/); if (q && /samen|afbreken|splitsen|één geheel/.test(t)) d.push({key: "samen", val: q[1], label: `"${q[1]}" nooit afbreken`});
+  let fk = null; for (const [w, k] of Object.entries(FKWOORD)) if (t.includes(" " + w + " ")) { fk = k; break; }
+  return {tekst: txt, delen: d, fk, wat: Wat};
+}
+function agentR(f, fk) {
+  const R = {kopSchaal: 1, subSchaal: 1, kopMaxRegels: 0, subMaxRegels: 0, kopMin: null, subMin: null, samen: []};
+  const ids = f.agentRegels || null, bron = ids ? AGT().regels.filter(r => ids.includes(r.id)) : agentActief();
+  const toepas = r => { for (const dl of r.delen) { if (/Schaal$/.test(dl.key)) R[dl.key] *= dl.val; else if (dl.key === "samen") R.samen.push(dl.val); else R[dl.key] = dl.key.endsWith("Min") ? {v: dl.val, unit: dl.unit} : dl.val; } };
+  bron.filter(r => r.scope === "klant").forEach(toepas); bron.filter(r => r.scope === "fk:" + fk).forEach(toepas);
+  (f.agentFix || []).filter(r => !r.fk || r.fk === fk).forEach(toepas);
+  (f.__extra || []).filter(r => r.scope === "klant" || r.scope === "fk:" + fk || r.scope === "ad").forEach(toepas);
+  return R;
+}
+const minPx = (size, m) => !m ? null : m.unit === "%" ? size * m.v : Math.min(size, m.v);
+function beschermd(txt, R) { let s = String(txt || ""); for (const p of R.samen) s = p === "€" ? s.replace(/€\s+(?=\d)/g, "€ ").replace(/(\d)\s+€/g, "$1 €") : s.split(p).join(p.replace(/ /g, " ")); return s; }
+let agentVoorstel = null; // {ctx: "merk"|"ok", zin, scope, fid, P}
+function voorstelHtml(v, ctx) {
+  const f = S.films.find(x => x.id === (v.fid || cur)) || film();
+  if (!v.zin.delen.length) return `<div class="agmsg ag"><b>Agent</b><p>Dit herken ik nog niet als een vaste regel die ik zelf kan meten. Ik bewaar het als <b>instructie</b>: de agent leest ze bij elke run mee, en iO ziet ze in de iO-check. Wil je het concreter zeggen? Bijvoorbeeld "kop maximaal 2 regels" of "subregel 10% groter".</p>
+    <div class="agbtns"><button class="btn sm" data-ag="instructie">Bewaren als instructie</button><button class="btn sm ghost" data-ag="weg">Anders verwoorden</button></div></div>`;
+  const sc = v.scope, fks = ALLFK();
+  const opties = [...(ctx === "ok" ? [["ad", "Enkel deze ad"]] : []), ...(v.zin.fk || ctx === "ok" ? [["fk:" + (v.zin.fk || (v.P ? PLAT[v.P].fks[0] : "4:5")), "Enkel formaat " + (v.zin.fk || (v.P ? PLAT[v.P].fks[0] : "4:5"))]] : []), ["klant", "Alle ads van Gazelle"]];
+  return `<div class="agmsg ag"><b>Agent</b><p>Zo heb ik het begrepen:</p><ul class="agdelen">${v.zin.delen.map(d => `<li>${esc(d.label)}</li>`).join("")}</ul>
+    <div class="aglbl">Geldt voor</div><div class="chips">${opties.map(([k, l]) => `<button class="chip" data-agsc="${k}" aria-pressed="${sc === k}">${l}</button>`).join("")}</div>
+    <div class="aglbl">Voorbeeld op ${esc(f.naam)}, met de langste tekst: ervoor en erna</div><div class="agprev" id="agPrev${ctx}"></div>
+    <div class="agbtns"><button class="btn sm" data-ag="bewaar">${sc === "ad" ? "Toepassen op deze ad" : "Bewaren als regel"}</button><button class="btn sm ghost" data-ag="weg">Annuleren</button></div></div>`;
+}
+function voorstelTeken(v, ctx) {
+  const box = document.getElementById("agPrev" + ctx); if (!box || !v.zin.delen.length) return;
+  const f0 = S.films.find(x => x.id === (v.fid || cur)) || film(), L = langsVan(f0).reduce((a, L) => (textsFor(f0, L).kop.length > textsFor(f0, a).kop.length ? L : a), langsVan(f0)[0]);
+  const fks = v.scope.startsWith("fk:") ? [v.scope.slice(3)] : (v.P ? PLAT[v.P].fks : ["4:5", "9:16"]);
+  const rule = {scope: v.scope, delen: v.zin.delen};
+  box.innerHTML = ""; let gelijk = 0, n = 0;
+  for (const fk of fks.slice(0, 2)) { const urls = []; for (const [lab, f] of [["Ervoor", f0], ["Erna", {...f0, __extra: [rule]}]]) {
+    const w = document.createElement("div"); w.className = "c"; const cv = document.createElement("canvas"); const kk = fk === "9:16" ? 0.16 : 0.2;
+    drawAd(cv, fk, f, L, kk * Math.min(2, window.devicePixelRatio || 1)); cv.style.width = Math.round(FMTA(fk).w * kk) + "px"; cv.style.height = Math.round(FMTA(fk).h * kk) + "px";
+    w.appendChild(cv); const sp = document.createElement("span"); sp.textContent = `${lab} · ${fk} · ${L}`; w.appendChild(sp); box.appendChild(w); urls.push(cv.toDataURL()); }
+    n++; if (urls[0] === urls[1]) gelijk++; }
+  if (gelijk === n) box.insertAdjacentHTML("beforeend", `<p class="note" style="flex-basis:100%;margin:0">Bij de teksten van ${esc(f0.naam)} verandert hierdoor niets zichtbaar. De regel geldt wel voor elke tekst die ze raakt, ook in volgende runs.</p>`);
+}
+function regelBewaren(v, bron) {
+  const A = AGT(), wie = isKlant() ? "Gazelle" : IO;
+  if (v.scope === "ad") { const f = S.films.find(x => x.id === v.fid); f.agentFix = [...(f.agentFix || []), {delen: v.zin.delen, tekst: v.zin.tekst, t: Date.now()}]; save(); return null; }
+  const r = {id: "r" + Date.now().toString(36), n: A.regels.length + 1, tekst: v.zin.tekst, delen: v.zin.delen, scope: v.scope, aan: true, wie, t: Date.now(), bron};
+  A.regels.push(r); save(); return r;
+}
+function nieuweVersiesNaRegel() { let nv = 0; for (const f of S.films) for (const P of platsFor(f)) { const x = okState(f.id, P); if (!veranderd(f, x)) continue;
+  x.versies.push({n: x.versies.length + 1, t: Date.now(), snap: snap(f), vrij: false}); x.s = "check"; x.log.push({wie: IO, t: Date.now(), s: "nieuw", c: `Versie ${x.versies.length}: nieuwe regel van de agent toegepast.`, v: x.versies.length}); nv++; }
+  save(); renderCamps(); okBadge(); return nv; }
+const scopeTxt = r => r.scope === "klant" ? "Alle ads van Gazelle" : r.scope.startsWith("fk:") ? "Formaat " + r.scope.slice(3) : "Instructie";
+function renderAgent() {
+  const c = $("#agentCard"); if (!c) return; const A = AGT(), klant = isKlant();
+  const chat = A.chat.slice(-6).map(m => `<div class="agmsg ${m.wie === "agent" ? "ag" : "jij"}"><b>${m.wie === "agent" ? "Agent" : esc(m.wie)}</b><p>${m.html || esc(m.txt)}</p></div>`).join("");
+  c.innerHTML = `<div class="toolbar"><div><h3>Praten met de agent</h3><div class="note">Leg in gewone taal uit hoe het moet. De agent zet het om in een regel, toont het effect op de ads van Gazelle, en bewaart het pas als jij bevestigt. Dezelfde agent werkt voor elke klant; deze regels gelden enkel voor Gazelle.</div></div></div>
+    <div class="agchat">${chat}${agentVoorstel && agentVoorstel.ctx === "merk" ? voorstelHtml(agentVoorstel, "merk") : ""}</div>
+    ${klant ? "" : `<div class="aginput"><textarea id="agIn" rows="2" placeholder="Bv. de kop mag in de stories maximaal 2 regels zijn"></textarea><button class="btn" id="agGo">Naar de agent</button></div>
+    <div class="chips agvb">${["Kop maximaal 1 regel", "Maak de subregel 10% groter", "€ en het bedrag blijven altijd samen", "Kop in de story nooit kleiner dan 80%"].map(x => `<button class="chip" data-agvb="${esc(x)}">${esc(x)}</button>`).join("")}</div>`}
+    <h4 class="aglbl" style="margin-top:20px">Regels van de agent voor Gazelle</h4>
+    ${A.regels.length ? `<div class="agregels">${A.regels.slice().reverse().map(r => `<div class="agregel${r.aan ? "" : " uit"}"><div><b>${r.delen.length ? esc(r.delen.map(d => d.label).join(" · ")) : "Instructie: " + esc(r.tekst)}</b><small>Regel ${r.n} · ${scopeTxt(r)} · ${esc(r.wie)}, ${tijd(r.t)} · ${r.bron ? esc(r.bron) : "uit de chat"}${r.delen.length ? "" : " · nog niet automatisch gemeten"}</small><small class="agq">"${esc(r.tekst)}"</small></div>${klant ? `<span class="tag">${r.aan ? "Actief" : "Uit"}</span>` : `<button class="btn sm ${r.aan ? "line" : ""}" data-agtog="${r.id}">${r.aan ? "Uitzetten" : "Weer aanzetten"}</button>`}</div>`).join("")}</div>` : `<p class="note">Nog geen regels. Wat je hier of bij de iO-check aan de agent zegt, komt in deze lijst, met wie, wanneer en waarom.</p>`}`;
+  if (agentVoorstel && agentVoorstel.ctx === "merk") voorstelTeken(agentVoorstel, "merk");
+}
+function agentStuur(txt, ctx, extra) {
+  const t0 = performance.now(), zin = leesZin(txt); const A = AGT();
+  const fx = extra && extra.fid ? S.films.find(x => x.id === extra.fid) : null;
+  agentLog(AGENTS.regels, `${ctx === "ok" ? "feedback" : "chat"}: "${txt.slice(0, 60)}" omzetten in een regel`, performance.now() - t0, {camp: fx ? fx.naam : "Merkprofiel Gazelle"});
+  if (ctx === "merk") A.chat.push({wie: isKlant() ? "Gazelle" : IO, txt, t: Date.now()});
+  agentVoorstel = {ctx, zin, scope: ctx === "ok" ? "ad" : (zin.fk ? "fk:" + zin.fk : "klant"), ...(extra || {})};
+  save(); if (ctx === "merk") renderAgent(); else renderOk();
+}
+document.addEventListener("click", e => {
+  const inMerk = e.target.closest("#agentCard"), inOk = e.target.closest("#agOk"); if (!inMerk && !inOk) return;
+  const ctx = inMerk ? "merk" : "ok", A = AGT();
+  const vb = e.target.closest("[data-agvb]"); if (vb) { $("#agIn").value = vb.dataset.agvb; $("#agIn").focus(); return; }
+  if (e.target.id === "agGo") { const v = ($("#agIn").value || "").trim(); if (v) agentStuur(v, "merk"); return; }
+  const tg = e.target.closest("[data-agtog]"); if (tg) { const r = A.regels.find(x => x.id === tg.dataset.agtog); r.aan = !r.aan; const nv = nieuweVersiesNaRegel(); save(); renderAgent(); renderAll(); toast(`Regel ${r.n} ${r.aan ? "weer aan" : "uitgezet"}.${nv ? ` ${nv} ${nv === 1 ? "ad wacht" : "ads wachten"} als nieuwe versie op de iO-check.` : ""}`); return; }
+  const sc = e.target.closest("[data-agsc]"); if (sc && agentVoorstel) { agentVoorstel.scope = sc.dataset.agsc; ctx === "merk" ? renderAgent() : renderOk(); return; }
+  const b = e.target.closest("[data-ag]"); if (!b || !agentVoorstel) return; const act = b.dataset.ag, v = agentVoorstel;
+  if (act === "weg") { agentVoorstel = null; if (ctx === "merk") A.chat.push({wie: "agent", txt: "Oké, niets bewaard.", t: Date.now()}); save(); ctx === "merk" ? renderAgent() : renderOk(); return; }
+  if (act === "instructie") { v.scope = "instructie"; const r = regelBewaren(v, ctx === "ok" ? `feedback bij de iO-check` : null); if (ctx === "merk") A.chat.push({wie: "agent", txt: `Bewaard als instructie (regel ${r.n}). Ik lees ze bij elke run mee.`, t: Date.now()}); agentVoorstel = null; save(); ctx === "merk" ? renderAgent() : renderOk(); toast("Bewaard als instructie voor de agent."); return; }
+  if (act === "bewaar") {
+    const f = v.fid ? S.films.find(x => x.id === v.fid) : null;
+    const bron = ctx === "ok" && f ? `feedback op ${f.naam} · ${PLAT[v.P].naam}` : null;
+    const r = regelBewaren(v, bron);
+    if (ctx === "ok" && f) { const x = okState(f.id, v.P); x.log.push({wie: IO, t: Date.now(), s: "fb", c: `Feedback aan de agent: "${v.zin.tekst}" (${v.scope === "ad" ? "enkel deze ad" : r ? "regel " + r.n + ", " + scopeTxt(r).toLowerCase() : ""})`}); }
+    const t1 = performance.now(), nv = nieuweVersiesNaRegel(); if (nv) agentLog(AGENTS.regels, `regel toepassen: ${nv} ads opnieuw opmaken`, performance.now() - t1, {camp: f ? f.naam : "Alle campagnes"});
+    if (ctx === "merk") A.chat.push({wie: "agent", html: `Bewaard als <b>regel ${r.n}</b> (${esc(scopeTxt(r).toLowerCase())}). ${nv ? `${nv} ${nv === 1 ? "ad is" : "ads zijn"} opnieuw opgemaakt en ${nv === 1 ? "wacht" : "wachten"} als nieuwe versie op de iO-check.` : "Geen enkele ad verandert hierdoor."}`, t: Date.now()});
+    agentVoorstel = null; save(); renderAll(); ctx === "merk" ? renderAgent() : renderOk();
+    toast(v.scope === "ad" ? "Toegepast op deze ad: nieuwe versie klaar voor de iO-check." : `Regel ${r.n} bewaard.${nv ? ` ${nv} nieuwe ${nv === 1 ? "versie" : "versies"} voor de iO-check.` : ""}`);
+  }
+});
+document.addEventListener("keydown", e => { if (e.target.id === "agIn" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#agGo").click(); } if (e.target.id === "agFb" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.querySelector("[data-act=\"fb\"]")?.click(); } });
+
 /* ---------- merk ---------- */
 const MERK0 = () => ({kleuren: [{naam: "Navy", hex: NAVY, rol: "Tekst en logo"}, {naam: "Mint", hex: MINT, rol: "Achtergrond"}, {naam: "Khaki", hex: KHAKI, rol: "Achtergrond"}],
   logos: [{naam: "Woordbeeld navy", vast: true, gebruik: "Onderaan in het midden, 26% van de breedte"}],
@@ -1624,7 +1766,7 @@ let merkInit = false;
 function merkLaad() { if (merkInit || !S) return; merkInit = true; (merk().labels || []).forEach(l => { LABELS[l.key] = l.naam; const i = new Image(); i.onload = () => renderAll(); i.src = l.src; AWEL[l.key] = i; }); }
 let merkForm = null;
 function renderMerk() {
-  merkLaad(); renderTov(); const M = merk(), c = $("#merkLib"); if (!c) return;
+  merkLaad(); renderTov(); renderAgent(); const M = merk(), c = $("#merkLib"); if (!c) return;
   const add = (k, l) => `<button class="mpaddrow mk" data-mkadd="${k}"><b>+</b> ${l}</button>`;
   const del = (k, i) => `<button class="btn sm ghost mkdel" data-mkdel="${k}:${i}" aria-label="Verwijderen">×</button>`;
   const form = k => merkForm !== k ? "" : k === "kleuren" ? `<div class="mkform"><input id="mkN" placeholder="Naam, bv. Oranje"><input id="mkH" type="color" value="#E8743B"><select id="mkR"><option>Achtergrond</option><option>Tekst en logo</option><option>Accent</option></select><button class="btn sm" data-mkok="kleuren">Toevoegen</button><button class="btn sm ghost" data-mkx>×</button></div>`
@@ -1712,8 +1854,8 @@ const PLAT = {
 PLAT.extra = {naam: "Extra formaten", sub: "Gegenereerd door de agent, nagekeken door iO", get fks() { return Object.keys(FMTX).filter(k => S && S.fmtOk && S.fmtOk[k] === true); }};
 const PK = Object.keys(PLAT);
 const PKV = () => PK.filter(k => k !== "extra" || PLAT.extra.fks.length); // extra formaten tellen pas mee als iO er minstens één goedkeurde
-const SNAPKEYS = ["kop","kopEigen","sub","subEigen","label","bg","beeld","focus","zoom"];
-const snap = f => JSON.parse(JSON.stringify(Object.fromEntries(SNAPKEYS.map(k => [k, f[k]]))));
+const SNAPKEYS = ["kop","kopEigen","sub","subEigen","label","bg","beeld","focus","zoom","agentFix"];
+const snap = f => { const o = JSON.parse(JSON.stringify(Object.fromEntries(SNAPKEYS.map(k => [k, f[k]])))); const ids = agentActief().map(r => r.id); if (ids.length) o.agentRegels = ids; return o; };
 const okKey = (fid, P) => fid + "|" + P;
 const KL = "Gazelle · marketing", IO = "iO · Arne";
 function okSeed() {
@@ -1732,7 +1874,7 @@ function okSeed() {
   }
   return o;
 }
-function okState(fid, P) { if (!S.ok || S.ok.__v !== 1) { S.ok = okSeed(); S.ok.__v = 1; } if (!S.ok[okKey(fid, P)]) { const f = S.films.find(x => x.id === fid); S.ok[okKey(fid, P)] = {versies: [{n: 1, t: Date.now(), snap: snap(f), vrij: true}], log: [], s: "open"}; } return S.ok[okKey(fid, P)]; }
+function okState(fid, P) { if (!S.ok || S.ok.__v !== 1) { S.ok = okSeed(); S.ok.__v = 1; } if (!S.ok[okKey(fid, P)]) { const f = S.films.find(x => x.id === fid); S.ok[okKey(fid, P)] = {versies: [{n: 1, t: Date.now(), snap: snap(f), vrij: true}], log: [], s: "open"}; } const o = S.ok[okKey(fid, P)]; if (!o.P) o.P = P; return o; }
 const tijd = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "net nu" : m < 60 ? m + " min geleden" : m < 1440 ? Math.round(m / 60) + " u geleden" : Math.round(m / 1440) + " d geleden"; };
 const STATUS = {open: ["blue", "Wacht op Gazelle"], ok: ["ok", "Goedgekeurd"], chg: ["warn", "Aanpassing gevraagd"], check: ["dark", "iO-check"]};
 const isKlant = () => S.rol === "klant";
@@ -1757,7 +1899,9 @@ function okVrij(fid, P) {
   x.log.push({wie: IO, t: Date.now(), s: "vrij", c: `Versie ${v.n} gecheckt en klaargezet voor Gazelle.`, v: v.n});
   save(); renderOk(); renderCamps(); okBadge(); renderMeld(); toast(`Versie ${v.n} staat klaar voor Gazelle.`);
 }
-const veranderd = (f, x) => JSON.stringify(snap(f)) !== JSON.stringify(x.versies[x.versies.length - 1].snap);
+const regelRelevant = (r, P) => !!r && (r.scope === "klant" || (r.scope.startsWith("fk:") && !!P && PLAT[P] && PLAT[P].fks.includes(r.scope.slice(3))));
+const veranderd = (f, x) => { const a = snap(f), b = x.versies[x.versies.length - 1].snap, rel = ids => (ids || []).filter(id => regelRelevant(AGT().regels.find(q => q.id === id), x.P)).sort().join();
+  const A = {...a}, B = {...b}; delete A.agentRegels; delete B.agentRegels; return JSON.stringify(A) !== JSON.stringify(B) || rel(a.agentRegels) !== rel(b.agentRegels); };
 function ringSvg(p) { const r = 31, C = 2 * Math.PI * r; return `<svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="${r}" fill="none" stroke="#ECECF2" stroke-width="7"/><circle cx="37" cy="37" r="${r}" fill="none" stroke="#0E8A4F" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - p)}" transform="rotate(-90 37 37)"/></svg>`; }
 function tagHtml(s) { const [c, t] = STATUS[s]; return `<span class="tag ${c}"><span class="d"></span>${t}</span>`; }
 function subnav(sel) {
@@ -1806,11 +1950,11 @@ function renderOk() {
   if (!platsFor(f).includes(okSub)) { okSub = "overzicht"; return renderOk(); }
   const P = okSub, pl = PLAT[P], x = okState(f.id, P), k = okKey(f.id, P), vs = klant ? x.versies.filter(v => v.vrij) : x.versies;
   const vn = okVer[k] && vs.some(v => v.n === okVer[k]) ? okVer[k] : vs[vs.length - 1].n, ver = vs.find(v => v.n === vn), isLaatste = vn === vs[vs.length - 1].n;
-  const st = effS(x.s), v = {...f, ...ver.snap}, cs = campStand(f), langs = langsVan(f);
+  const st = effS(x.s), v = {...f, agentRegels: [], ...ver.snap}, cs = campStand(f), langs = langsVan(f);
   p.innerHTML = subnav(P) + `<div class="card okbar"><div class="ring">${ringSvg(cs.ok / cs.n)}<b>${cs.ok}/${cs.n}</b></div><div style="flex:1;min-width:220px"><div class="over">${esc(f.naam)} · ${esc(marktTxt(f))}</div><h3>${pl.naam}</h3><div class="note">${pl.sub} · ${pl.fks.join(" en ")} · ${langs.map(taalNaam).join(" en ")}. Je oordeel geldt voor dit platform${langs.length > 1 ? ", in beide talen" : ""}.</div></div><div>${tagHtml(st)}</div></div>
     <div class="card pcard ${st === "ok" ? "is-ok" : st === "chg" ? "is-chg" : ""}"><div class="pfr" id="pfr"${langs.length === 1 ? ' style="grid-template-columns:minmax(0,1fr)"' : ""}></div>
       <div class="vers">${vs.map(z => `<button class="chip" data-v="${z.n}" aria-pressed="${z.n === vn}">Versie ${z.n}${z.n === vs[vs.length - 1].n ? " · laatste" : ""}${!z.vrij ? " · intern" : ""}</button>`).join("")}</div>
-      <div class="log">${x.log.filter(l => !klant || l.s !== "nieuw").slice(-3).map(l => `<div class="post"><small>${esc(l.wie)} · ${tijd(l.t)}${l.v ? " · versie " + l.v : ""}</small>${l.s === "ok" ? "Goedgekeurd" : l.s === "chg" ? "Aanpassing gevraagd" : ""}${l.c ? (l.s === "ok" || l.s === "chg" ? ": " : "") + esc(l.c) : ""}</div>`).join("")}</div>
+      <div class="log">${x.log.filter(l => !klant || l.s !== "nieuw").slice(-3).map(l => `<div class="post"><small>${esc(l.wie)} · ${tijd(l.t)}${l.v ? " · versie " + l.v : ""}</small>${l.s === "ok" ? "Goedgekeurd" : l.s === "chg" ? "Aanpassing gevraagd" : l.s === "fb" ? "Feedback aan de agent" : ""}${l.c ? (l.s === "ok" || l.s === "chg" ? ": " : l.s === "fb" ? ": " : "") + esc(l.s === "fb" ? l.c.replace(/^Feedback aan de agent: /, "") : l.c) : ""}</div>`).join("")}</div>
       <div class="dec" id="pdec"></div></div>
     <div class="nextbar" id="nextbar"></div>`;
   const fr = $("#pfr");
@@ -1827,6 +1971,7 @@ function renderOk() {
     if (st === "chg" || (st !== "check" && veranderd(f, x))) dec.innerHTML = veranderd(f, x) ? `<button class="btn sm" data-act="nieuw">Opslaan als versie ${x.versies.length + 1}</button><span class="note">De wijzigingen in Assets worden versie ${x.versies.length + 1}.</span>` : `<button class="btn sm" data-act="open">Aanpassen in Assets</button>`;
     else if (st === "check") dec.innerHTML = `<button class="btn sm" data-act="vrij">Gecheckt, klaarzetten voor Gazelle</button><button class="btn sm ghost" data-act="open">Nog aanpassen</button>`;
     else dec.innerHTML = `<span class="note">${st === "ok" ? `Goedgekeurd: ${pubNa(f)}.` : "Wacht op het oordeel van Gazelle."}</span><button class="btn sm ghost" data-act="open">Openen in Assets</button>`;
+    dec.insertAdjacentHTML("afterend", `<div class="agok" id="agOk"><div class="aglbl">Feedback aan de agent</div>${agentVoorstel && agentVoorstel.ctx === "ok" && agentVoorstel.fid === f.id && agentVoorstel.P === P ? `<div class="agmsg jij"><b>${esc(IO)}</b><p>${esc(agentVoorstel.zin.tekst)}</p></div>` + voorstelHtml(agentVoorstel, "ok") : `<div class="aginput"><input id="agFb" placeholder="Bv. kop mag groter, of: subregel op één regel"><button class="btn sm" data-act="fb">Naar de agent</button></div><p class="note" style="margin:6px 0 0">De agent past het toe als nieuwe versie en vraagt of het eenmalig is of een regel voor Gazelle.</p>`}</div>`);
   }
   dec.addEventListener("click", e => {
     const act = e.target.dataset.act; if (!act) return;
@@ -1838,6 +1983,8 @@ function renderOk() {
     else if (act === "vrij") okVrij(f.id, P);
     else if (act === "open") { setTab("studio"); }
   });
+  const agb = document.querySelector('#agOk [data-act="fb"]'); if (agb) agb.addEventListener("click", () => { const v = ($("#agFb").value || "").trim(); if (v) agentStuur(v, "ok", {fid: f.id, P}); });
+  if (agentVoorstel && agentVoorstel.ctx === "ok" && agentVoorstel.fid === f.id && agentVoorstel.P === P) voorstelTeken(agentVoorstel, "ok");
   p.querySelectorAll(".vers .chip").forEach(b => b.addEventListener("click", () => { okVer[k] = +b.dataset.v; renderOk(); }));
   const nxt = [...platsFor(f).filter(q => q !== P).map(q => [q, effS(okState(f.id, q).s)]), ["teksten", tekstStand(f).s]].find(([, s]) => klant ? s === "open" : s === "chg" || s === "check");
   $("#nextbar").innerHTML = nxt ? `<button class="btn line" id="goNext">Volgende: ${nxt[0] === "teksten" ? "DCO-varianten" : PLAT[nxt[0]].naam} →</button>` : `<span class="note">Niets meer open voor de ${esc(f.naam)}.</span>`;
@@ -2576,7 +2723,7 @@ function resVoor(f, k, o) {
 
 
 /* ---------- agent hours: elke agentstap wordt gelogd met tijd, tokens en kost ---------- */
-const AGENTS = {plan: "Mediaplan-agent", figma: "Figma-agent (MCP)", tekst: "Tekst-agent", export: "Export-agent", push: "Push-agent (Zernio)"};
+const AGENTS = {plan: "Mediaplan-agent", figma: "Figma-agent (MCP)", tekst: "Tekst-agent", export: "Export-agent", push: "Push-agent (Zernio)", regels: "Regel-agent (chat en feedback)"};
 const KOERS = 0.95; // USD naar EUR; de echte versie haalt de ECB-koers van de dag op
 function agentLog(agent, taak, ms, o = {}) { S.alog = S.alog || []; S.alog.push({t: Date.now(), agent, taak, ms: Math.round(ms), tokens: o.tokens || 0, usd: o.usd || 0, camp: o.camp || film().naam, bron: "gemeten"}); if (S.alog.length > 500) S.alog = S.alog.slice(-500); save(); }
 function urenVb() { // voorbeeldhistoriek per campagne, vast op basis van de naam
