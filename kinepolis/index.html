@@ -535,6 +535,13 @@ body.klant .tovgrid textarea,body.klant .tovgrid input{pointer-events:none}
 .chk2{display:flex;flex-wrap:wrap;gap:8px}
 .field .chk2 label,.chk2 label{display:inline-flex;gap:8px;align-items:center;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);font-size:13px;cursor:pointer;white-space:nowrap;margin:0;width:auto;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:500}
 .chk2 input{accent-color:#FFE074}
+.accs{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.acc{width:34px;height:34px;border-radius:50%;border:2px solid rgba(127,127,127,.35);padding:0;cursor:pointer;position:relative}
+.acc[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg,#111),0 0 0 4px currentColor}
+.accs label.cust{position:relative;width:34px;height:34px;border-radius:50%;border:2px dashed rgba(127,127,127,.55);display:grid;place-items:center;cursor:pointer;font-size:18px;line-height:1;overflow:hidden}
+.accs label.cust input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.accs .def{font-size:13px;padding:7px 12px;border-radius:999px;border:1px solid rgba(127,127,127,.35);background:none;color:inherit;cursor:pointer}
+.accs .def[aria-pressed="true"]{border-color:currentColor;font-weight:600}
 pre.json{max-height:360px;overflow:auto;background:var(--field);padding:14px;border-radius:14px;font:12px/1.5 var(--mono);white-space:pre}
 #demo-band{position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0000D2;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:8px 16px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 #demo-band span{opacity:.85;font-weight:500}
@@ -709,8 +716,11 @@ body{padding-bottom:44px}
         </div>
         <div class="card">
           <div class="ph"><h3>Colours and typefaces</h3></div>
+          <label class="gh" style="display:block;margin-bottom:8px">Accent colour (frame, label, button)</label>
+          <div class="accs" id="accMerk"></div>
+          <p class="note" style="margin:8px 0 18px">Measured in Kinepolis' own ads (Meta Ad Library, 2 December): yellow #FFE074 for Cine K, magenta #D02E86 for Discovery Screening, red #D20C3F for Movie Classics. Set the default here and override it per film in Assets, or pick any other colour with +. Button text and date line switch to white automatically when the colour is dark.</p>
           <div class="sws" style="margin-bottom:18px">
-            <div class="swc"><i style="background:#FFE074"></i><div><b>Yellow</b>#FFE074 · frame, label, button</div></div>
+            <div class="swc"><i id="merkAccI" style="background:#FFE074"></i><div><b id="merkAccN">Yellow</b><span id="merkAccH">#FFE074</span> · frame, label, button</div></div>
             <div class="swc"><i style="background:#FFFFFF"></i><div><b>White</b>#FFFFFF · title, logo</div></div>
             <div class="swc"><i style="background:#0F0F0F"></i><div><b>Black</b>#0F0F0F · button text</div></div>
           </div>
@@ -816,10 +826,16 @@ const FMT = {
   "1:1":  {w:1080, h:1080, top:108, bottom:116, title:88,  grad:0.30, naam:"Square 1:1", plaatsing:"Square feed, carousel", bestand:"1080x1080"}
 };
 const FKEYS = Object.keys(FMT);
+const ACCENTS = [["Cine K yellow", "#FFE074"], ["Discovery Screening magenta", "#D02E86"], ["Movie Classics red", "#D20C3F"]];
+const lumi = h => { const n = parseInt(h.slice(1), 16), ch = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * ch(n >> 16 & 255) + .7152 * ch(n >> 8 & 255) + .0722 * ch(n & 255); };
+const accentOf = f => (f && f.kleur) || S.kleur || YEL;
+const inkOn = h => lumi(h) > .4 ? "#0F0F0F" : "#FFFFFF";
+const accName = h => (ACCENTS.find(a => a[1].toLowerCase() === String(h).toLowerCase()) || ["Custom"])[0];
 
 /* ---------- demo-data ---------- */
 const DEFAULT = () => ({
   logoPos: "onder",
+  kleur: "#FFE074",
   dict: {
     vanaf: {NL:"Vanaf {d} bij Kinepolis", FR:"Dès le {d} au Kinepolis"},
     nu: {NL:"Nu te zien bij Kinepolis", FR:"À découvrir au Kinepolis"},
@@ -899,6 +915,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   const c = cv.getContext("2d");
   c.setTransform(k, 0, 0, k, 0, 0);
   c.fillStyle = "#0F0F0F"; c.fillRect(0, 0, W, H);
+  const ACC = accentOf(f), INK = inkOn(ACC), DATEC = lumi(ACC) > .3 ? ACC : "#FFFFFF";
   const t = textsFor(f, L);
   const img = getImg(f);
   if (img) {
@@ -912,7 +929,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   const th = F.top + 260; g = c.createLinearGradient(0, 0, 0, th);
   g.addColorStop(0, "rgba(0,0,0,0.45)"); g.addColorStop(1, "rgba(0,0,0,0)");
   c.fillStyle = g; c.fillRect(0, 0, W, th);
-  c.strokeStyle = YEL; c.lineWidth = STROKE;
+  c.strokeStyle = ACC; c.lineWidth = STROKE;
   c.strokeRect(INSET + STROKE / 2, INSET + STROKE / 2, W - 2 * INSET - STROKE, H - 2 * INSET - STROKE);
   const boxes = {};
   // label linksboven
@@ -926,7 +943,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
     let bsz = 118; if (bw > LABELMAX) { bsz = Math.floor(118 * LABELMAX / bw); fb = `900 ${bsz}px "Fira Sans Condensed"`; c.font = fb; bw = c.measureText(t.lb).width; }
     const mb = metr(c, fb);
     const bh = bsz * 0.82, lh = Math.max(sw, bh); labelBottom = F.top + lh;
-    c.fillStyle = YEL;
+    c.fillStyle = ACC;
     c.save(); c.translate(lx, labelBottom); c.rotate(-Math.PI / 2);
     c.font = fs; if ("letterSpacing" in c) c.letterSpacing = "1.36px";
     c.textAlign = "left"; c.textBaseline = "alphabetic";
@@ -968,15 +985,15 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   lines.forEach((ln, i) => c.fillText(ln, W / 2, y + i * tLH + (tLH - (mt.a + mt.d)) / 2 + mt.a));
   boxes.title = [W / 2 - MAXW / 2, y, MAXW, titleH];
   y += titleH + 26;
-  c.font = fd; c.fillStyle = YEL; c.fillText(t.date, W / 2, y + md.a);
+  c.font = fd; c.fillStyle = DATEC; c.fillText(t.date, W / 2, y + md.a);
   c.font = fd; const dw2 = c.measureText(t.date).width; boxes.date = [W / 2 - dw2 / 2, y, dw2, dateH];
   y += dateH + 26;
   const cx = W / 2 - ctaW / 2;
-  c.beginPath(); c.roundRect(cx, y, ctaW, ctaH, ctaH / 2); c.fillStyle = YEL; c.fill();
-  c.fillStyle = "#0F0F0F"; c.font = fc; c.textAlign = "left";
+  c.beginPath(); c.roundRect(cx, y, ctaW, ctaH, ctaH / 2); c.fillStyle = ACC; c.fill();
+  c.fillStyle = INK; c.font = fc; c.textAlign = "left";
   c.fillText(t.cta, cx + 56, y + 26 + (cIn - cth) / 2 + mc.a);
   c.save(); c.translate(cx + 56 + ctw + 14, y + 26 + (cIn - 34) / 2); c.scale(34 / 24, 34 / 24);
-  c.strokeStyle = "#0F0F0F"; c.lineWidth = 2.6; c.lineCap = "round"; c.lineJoin = "round"; c.stroke(arrow); c.restore();
+  c.strokeStyle = INK; c.lineWidth = 2.6; c.lineCap = "round"; c.lineJoin = "round"; c.stroke(arrow); c.restore();
   boxes.cta = [cx, y, ctaW, ctaH];
   y += ctaH;
   let lgx, lgy;
@@ -1062,6 +1079,9 @@ function renderCtl() {
       <div class="field"><label for="i-cFR">Text FR</label><input id="i-cFR" value="${esc(t.FR.cta)}"></div></div>
     <div class="grp"><div class="gh">Label</div>
       <div class="field"><label for="i-lab">Screening format</label><select id="i-lab">${opts(LABELS, f.label)}</select></div></div>
+    <div class="grp"><div class="gh">Accent colour</div>
+      <div class="accs" id="accFilm">${accBtns(f.kleur || "", true)}</div>
+      <p class="note" style="margin:8px 0 0">Frame, label and button. ${f.kleur ? `This film uses its own colour (${accName(f.kleur)}).` : `This film follows the brand default (${accName(S.kleur || YEL)}).`}</p></div>
     <div class="grp"><div class="gh">Image</div>
       <div class="field"><button class="btn sm line" id="i-up" type="button" style="width:100%">Choose your own key art</button></div>
       <p class="note" style="margin:0 0 10px">Image focus per format: slide until no text or label covers a face.</p>
@@ -1274,11 +1294,27 @@ $("#zipFilm").addEventListener("click", () => { const f = film(); zipFor(FKEYS.f
 $("#zipAll").addEventListener("click", () => zipFor(S.films.flatMap(f => FKEYS.flatMap(fk => ["NL","FR"].map(L => [f, fk, L]))), "KIN_all-films_NL-FR.zip"));
 
 /* ---------- merk ---------- */
+function accBtns(sel, metDefault) {
+  return (metDefault ? `<button type="button" class="def" data-acc="" aria-pressed="${!sel}">Brand default</button>` : "") +
+    ACCENTS.map(([n, h]) => `<button type="button" class="acc" data-acc="${h}" style="background:${h};color:${h}" aria-pressed="${sel.toLowerCase() === h.toLowerCase()}" aria-label="${n}" title="${n} ${h}"></button>`).join("") +
+    `<label class="cust" title="Custom colour" style="${sel && !ACCENTS.some(a => a[1].toLowerCase() === sel.toLowerCase()) ? `background:${sel};border-style:solid` : ""}">+<input type="color" data-acc-pick value="${sel || "#FFE074"}" aria-label="Custom colour"></label>`;
+}
 function renderMerk() {
   renderTov();
+  const k = S.kleur || YEL; $("#accMerk").innerHTML = accBtns(k, false);
+  $("#merkAccI").style.background = k; $("#merkAccN").textContent = accName(k); $("#merkAccH").textContent = k.toUpperCase();
   $("#merkLogo").innerHTML = `<path fill-rule="evenodd" fill="#fff" d="${LOGO_STAR}"/><path fill-rule="evenodd" fill="#fff" d="${LOGO_WORD}"/>`;
   document.querySelectorAll("#logoSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pos === S.logoPos));
 }
+function zetKleur(scope, v) {
+  if (scope === "merk") { S.kleur = v || YEL; toast(`Accent colour is now ${accName(S.kleur) === "Custom" ? "a custom colour" : accName(S.kleur)} for every film without its own colour.`); }
+  else { const f = film(); if (v) f.kleur = v; else delete f.kleur; toast(v ? `${f.titel.NL} now uses ${accName(v) === "Custom" ? "a custom colour" : accName(v)}.` : `${f.titel.NL} follows the brand default again.`); }
+  save(); renderMerk(); renderCtl(); renderAll();
+}
+$("#accMerk").addEventListener("click", e => { const b = e.target.closest("[data-acc]"); if (b && b.tagName === "BUTTON") zetKleur("merk", b.dataset.acc); });
+$("#accMerk").addEventListener("change", e => { if (e.target.matches("[data-acc-pick]")) zetKleur("merk", e.target.value); });
+document.addEventListener("click", e => { const b = e.target.closest("#accFilm [data-acc]"); if (b && b.tagName === "BUTTON") zetKleur("film", b.dataset.acc); });
+document.addEventListener("change", e => { if (e.target.matches("#accFilm [data-acc-pick]")) zetKleur("film", e.target.value); });
 $("#logoSeg").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   S.logoPos = b.dataset.pos; save(); renderMerk(); updLogoTxt();
