@@ -704,6 +704,16 @@ body.klant .ioonly{display:none!important}
 .navsep{width:1px;align-self:stretch;margin:8px 4px;background:var(--line2)}
 .fgfig{display:block;margin-top:6px;font:500 11px ui-monospace,Menlo,monospace;color:var(--soft)}
 </style>
+<style>
+.runlist{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.runlist li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.runlist li i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line2);justify-self:center}
+.runlist li.ok i{background:var(--ok);border-color:var(--ok)}.runlist li.warn i{background:var(--warn);border-color:var(--warn)}
+.runlist li.bezig i{border-color:var(--accent);border-top-color:transparent;animation:runrot .8s linear infinite}
+@keyframes runrot{to{transform:rotate(360deg)}}
+.runlist li.wacht{opacity:.5}.runlist b{font-size:13px;display:block}.runlist small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.runlist li>span{font-size:12px;color:var(--muted)}.runlist li.warn>span{color:var(--warn)}.runlist li.ok>span{color:var(--ok)}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1736,6 +1746,7 @@ function meldingen(alles) {
     for (const [fid, es] of Object.entries(per)) { const f = S.films.find(x => x.id === fid); if (!f) continue; const last = es[es.length - 1];
       out.push({f, P: "teksten", nieuw: last.t > seen, soort: "vrij", l: {t: last.t, wie: IO, s: "tekst", c: ""}, txt: `${es.length} ${es.length === 1 ? "nieuw DCO-voorstel" : "nieuwe DCO-voorstellen"}: ${f.naam}`}); }
   }
+  const rm = S.runMeld; if (!klant && rm && (alles || rm.t > seen)) out.push({f: S.films[0], P: "overzicht", nieuw: rm.t > seen, soort: "vrij", l: {t: rm.t, wie: IO, s: "run", c: ""}, txt: `Run klaar: ${rm.nv} nieuwe ${rm.nv === 1 ? "versie wacht" : "versies wachten"} op de iO-check`});
   return out.sort((a, b) => b.l.t - a.l.t);
 }
 let meldOpen = null;
@@ -2028,6 +2039,30 @@ const VB_PLAN = [
   ["Ultimate C380", "Meta", "Feed", "2027-01-10", "2027-02-10", 3000, "NL", "Nederland", "Recreatief 50+", "GAZ_ULT_META_FEED"],
   ["Ultimate C380", "Meta", "Stories", "2027-01-10", "2027-02-10", 2000, "NL", "Nederland", "Recreatief 50+", "GAZ_ULT_META_STORY"]
 ];
+/* run: wat er gebeurt na Toepassen, stap voor stap; in deze versie gaat het in een paar seconden, in productie loopt het op de achtergrond */
+function runHtml(r) { const klaar = r.i >= r.stappen.length;
+  return `<div class="toolbar"><div><h3>${klaar ? "Run klaar" : "Run loopt"}</h3><div class="note">${klaar ? `Klaar om ${new Date(r.eind).toLocaleTimeString("nl-BE", {hour: "2-digit", minute: "2-digit"})}. iO krijgt een melding, Gazelle pas na de iO-check.` : "Je mag de tool sluiten: de run loopt op de achtergrond en je krijgt een melding als hij klaar is."}</div></div>
+    ${klaar ? `<button class="btn" id="runNaarOk">Naar Goedkeuren</button>` : `<span class="tag">${r.i} van ${r.stappen.length} stappen</span>`}</div>
+    <ol class="runlist">${r.stappen.map((st, i) => { const s = i < r.i ? (st.warn ? "warn" : "ok") : i === r.i ? "bezig" : "wacht";
+      return `<li class="${s}"><i></i><div><b>${esc(st.naam)}</b><small>${s === "wacht" ? "" : esc(st.detail)}</small></div><span>${s === "ok" ? "Klaar" : s === "warn" ? "Nakijken" : s === "bezig" ? "Bezig" : ""}</span></li>`; }).join("")}</ol>`; }
+function startRun(P, nv) {
+  const ids = Object.keys(P.films), fl = ids.map(id => S.films.find(f => f.id === id)).filter(Boolean);
+  const ads = fl.reduce((a, f) => a + alleAssets(f).length, 0), mis = planOntbreekt(P);
+  const tm = fl.flatMap(f => { const x = P.films[f.id], tl = x.talen.length ? x.talen : ["NL"]; return tl.filter(L => !((x.teksten || {})[L] || {}).kop).map(L => `${f.naam} (${L})`); });
+  const codes = [...new Set(Object.values(P.films).flatMap(x => Object.values(x.plats).flatMap(p => p.vis || [])))];
+  P.run = {t0: Date.now(), i: 0, stappen: [
+    {naam: "Mediaplan gelezen", detail: `${fl.length} ${fl.length === 1 ? "model" : "modellen"}, ${Object.values(P.films).reduce((a, x) => a + Object.keys(x.plats).length, 0)} plaatsingen`},
+    {naam: "Teksten per taal", detail: tm.length ? `Ontbreekt: ${tm.join(", ")}. Aanvullen in Goedkeuren > Teksten per taal` : "Alle teksten in beeld aangeleverd", warn: !!tm.length},
+    {naam: "Beelden gekoppeld", detail: mis.length ? `${codes.length - mis.length} van ${codes.length}, ontbreekt: ${mis.join(", ")}` : `${codes.length} van ${codes.length}`, warn: !!mis.length},
+    {naam: "Templates ingevuld in Figma", detail: `${ads} basisads in alle formaten en talen; de DCO-varianten volgen na goedkeuring van de bouwstenen`},
+    {naam: "Renders klaar", detail: `${ads} bestanden, per map`},
+    {naam: "Klaar voor de iO-check", detail: `${nv} nieuwe ${nv === 1 ? "versie" : "versies"} in Goedkeuren`}]};
+  save(); renderPlan();
+  const tik = () => { if (!S.planIn || S.planIn.run !== P.run) return; P.run.i++; if (P.run.i >= P.run.stappen.length) { P.run.eind = Date.now(); S.runMeld = {t: Date.now(), nv}; save(); renderMeld(); toast(`Run klaar: ${nv} nieuwe versies wachten op de iO-check.`); }
+    else setTimeout(tik, 900); const c = $("#runCard"); if (c) { c.innerHTML = runHtml(P.run); bindRun(); } save(); };
+  setTimeout(tik, 700); agentLog(AGENTS.figma, `run: ${ads} ads invullen en renderen`, 4200, {camp: fl.map(f => f.naam).join(", ")});
+}
+function bindRun() { const b = $("#runNaarOk"); if (b) b.addEventListener("click", () => { okSub = "overzicht"; setTab("ok"); }); }
 function planVis(p) { if (!p.vis || !p.vis.length) return `<span class="note">packshot van het model</span>`; const V = mp().vis;
   return `<span class="mpvc">${p.vis.map(c => { const v = V.find(x => x.code === c); return v && v.src ? `<img src="${esc(v.src)}" alt="${esc(c)}" title="${esc(c)}">` : `<span class="tag warn" title="Beeld ontbreekt">${esc(c)}</span>`; }).join("")}<b>${esc(p.vis.join(p.samen ? "+" : ", "))}</b></span>`; }
 function planOntbreekt(P) { const V = mp().vis; return [...new Set(Object.values(P.films).flatMap(x => Object.values(x.plats).flatMap(p => p.vis || [])))].filter(c => { const v = V.find(y => y.code === c); return !v || !v.src; }); }
@@ -2044,6 +2079,7 @@ function renderPlan() {
   o.innerHTML = `<div class="card okbar"><div style="flex:1;min-width:240px"><div class="over">${esc(P.bron)}</div><h3>${P.rijen} rijen gelezen · ${ids.length} ${ids.length === 1 ? "model" : "modellen"} · ${nKan} ${nKan === 1 ? "plaatsing" : "plaatsingen"}${nieuwL.length ? ` · ${nieuwL.length} ${nieuwL.length === 1 ? "nieuw model" : "nieuwe modellen"}` : ""}${restL.length ? ` · ${restL.length} niet herkend` : ""}</h3>
       <div class="note">Herkende kolommen in ${P.tabs.length} ${P.tabs.length === 1 ? "tabblad" : "tabbladen"}:</div><div class="colmap">${mapHtml}</div></div>
       <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><button class="btn" id="planApply"${P.toegepast ? " disabled" : ""}>${P.toegepast ? "Toegepast op de campagnes" : "Toepassen op de campagnes"}</button></div></div>` +
+    (P.run ? `<div class="card" id="runCard" style="margin-bottom:16px">${runHtml(P.run)}</div>` : "") +
     (() => { const mis = planOntbreekt(P); return mis.length ? `<div class="card" id="visMis" style="margin-bottom:16px"><div class="toolbar"><div><h3>${mis.length} ${mis.length === 1 ? "beeld ontbreekt" : "beelden ontbreken"}</h3><div class="note">Het plan verwijst naar ${esc(mis.join(", "))}, maar die beelden zijn niet meegekomen. Sleep ze hierheen. De tool koppelt ze op de code in de bestandsnaam, of op de bestandsnaam uit het tabblad Visuals. Een ZIP uit "Mediaplan maken" bevat ze altijd.</div></div><button class="btn sm" id="visMisK">Beelden kiezen</button><input type="file" id="visMisF" accept="image/*" multiple hidden></div></div>` : ""; })() +
     ids.map(id => { const f = S.films.find(x => x.id === id), x = P.films[id];
       const src = uploaded[f.id] || IMGS[f.id] || f.src, eigen = !!uploaded[f.id];
@@ -2073,6 +2109,7 @@ function renderPlan() {
   const vk = $("#visMisK"); if (vk) { const fi = $("#visMisF"), neem = async files => { let n = 0; for (const f of files) { const url = await new Promise(r => { const rd = new FileReader(); rd.onload = () => r(rd.result); rd.readAsDataURL(f); }); if (await visBestand(f.name, url)) n++; }
       save(); renderPlan(); toast(n ? `${n} ${n === 1 ? "beeld" : "beelden"} gekoppeld.` : "Geen beeld herkend. Zet de code vooraan in de bestandsnaam, bv. ECL-03_sfeer.jpg."); };
     vk.addEventListener("click", () => fi.click()); fi.addEventListener("change", () => neem([...fi.files])); dropOp2($("#visMis"), neem); }
+  bindRun();
   const ap = $("#planApply"); if (ap) ap.addEventListener("click", () => {
     for (const [id, x] of Object.entries(P.films)) { const f = S.films.find(z => z.id === id); if (!f) continue; if (x.vest.length) f.dcoLoc = x.vest; if (x.talen.length) f.dcoLangs = x.talen;
       for (const [soort, ax, veld] of [["kop", "dco", "kop"], ["sub", "dcoDat", "sub"]]) { const T = x.teksten || {}; if (!Object.values(T).some(t => t[veld])) continue;
@@ -2086,8 +2123,8 @@ function renderPlan() {
     let nv = 0; for (const id of Object.keys(P.films)) { const f = S.films.find(z => z.id === id); if (!f) continue; // elke gewijzigde ad wordt een nieuwe versie voor de iO-check
       for (const Pk of platsFor(f)) { const x = okState(f.id, Pk); if (!veranderd(f, x)) continue; x.versies.push({n: x.versies.length + 1, t: Date.now(), snap: snap(f), vrij: false}); x.s = "check";
         x.log.push({wie: IO, t: Date.now(), s: "nieuw", c: `Versie ${x.versies.length} gemaakt uit het mediaplan.`, v: x.versies.length}); nv++; } }
-    P.toegepast = true; P.nieuweVersies = nv; save(); renderPlan(); renderCamps(); okBadge(); renderCtl();
-    toast(`Toegepast: alles volgt nu het mediaplan.${P.nieuweVersies ? ` ${P.nieuweVersies} nieuwe versies wachten op de iO-check in Goedkeuren.` : ""}`);
+    P.toegepast = true; P.nieuweVersies = nv; save(); renderCamps(); okBadge(); renderCtl(); startRun(P, nv);
+    toast("Run gestart. Je krijgt een melding als hij klaar is.");
   });
 }
 const platsFor = f => { const P = S.planIn; return P && P.toegepast && P.films[f.id] ? PKV().filter(k => P.films[f.id].plats[k] || k === "extra") : PKV(); };
