@@ -718,7 +718,7 @@ body{padding-bottom:44px}
           <div class="ph"><h3>Colours and typefaces</h3></div>
           <label class="gh" style="display:block;margin-bottom:8px">Accent colour (frame, label, button)</label>
           <div class="accs" id="accMerk"></div>
-          <p class="note" style="margin:8px 0 18px">Measured in Kinepolis' own ads (Meta Ad Library, 2 December): yellow #FFE074 for Cine K, a pink to purple gradient (#DC326D to #A93E97) for Discovery Screening, red #D20C3F for Movie Classics. Set the default here and override it per film in Assets, or pick any other colour with +. Button text and date line switch to white automatically when the colour is dark.</p>
+          <p class="note" style="margin:8px 0 18px">Measured in Kinepolis' own ads (Meta Ad Library, 2 December): yellow #FFE074 for Cine K, a pink to purple gradient (#F00B6D to #B6359C) for Discovery Screening, red #C00F2E for Movie Classics. Measured on the original ad image files, not on screenshots. Set the default here and override it per film in Assets, or pick any other colour with +. Button text and date line switch to white automatically when the colour is dark.</p>
           <div class="sws" style="margin-bottom:18px">
             <div class="swc"><i id="merkAccI" style="background:#FFE074"></i><div><b id="merkAccN">Yellow</b><span id="merkAccH">#FFE074</span> · frame, label, button</div></div>
             <div class="swc"><i style="background:#FFFFFF"></i><div><b>White</b>#FFFFFF · title, logo</div></div>
@@ -826,7 +826,7 @@ const FMT = {
   "1:1":  {w:1080, h:1080, top:108, bottom:116, title:88,  grad:0.30, naam:"Square 1:1", plaatsing:"Square feed, carousel", bestand:"1080x1080"}
 };
 const FKEYS = Object.keys(FMT);
-const ACCENTS = [["Cine K yellow", "#FFE074"], ["Discovery Screening pink to purple", "#DC326D>#A93E97"], ["Movie Classics red", "#D20C3F"]];
+const ACCENTS = [["Cine K yellow", "#FFE074"], ["Discovery Screening pink to purple", "#F00B6D>#B6359C"], ["Movie Classics red", "#C00F2E"]];
 const accTop = h => String(h).split(">")[0], accBot = h => (String(h).split(">")[1] || accTop(h));
 const accCss = h => String(h).includes(">") ? `linear-gradient(180deg,${accTop(h)},${accBot(h)})` : h;
 const lumi = h => { h = accTop(h); const n = parseInt(h.slice(1), 16), ch = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * ch(n >> 16 & 255) + .7152 * ch(n >> 8 & 255) + .0722 * ch(n & 255); };
