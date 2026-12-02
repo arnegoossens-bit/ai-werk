@@ -718,7 +718,7 @@ body{padding-bottom:44px}
           <div class="ph"><h3>Colours and typefaces</h3></div>
           <label class="gh" style="display:block;margin-bottom:8px">Accent colour (frame, label, button)</label>
           <div class="accs" id="accMerk"></div>
-          <p class="note" style="margin:8px 0 18px">Measured in Kinepolis' own ads (Meta Ad Library, 2 December): yellow #FFE074 for Cine K, magenta #D02E86 for Discovery Screening, red #D20C3F for Movie Classics. Set the default here and override it per film in Assets, or pick any other colour with +. Button text and date line switch to white automatically when the colour is dark.</p>
+          <p class="note" style="margin:8px 0 18px">Measured in Kinepolis' own ads (Meta Ad Library, 2 December): yellow #FFE074 for Cine K, a pink to purple gradient (#DC326D to #A93E97) for Discovery Screening, red #D20C3F for Movie Classics. Set the default here and override it per film in Assets, or pick any other colour with +. Button text and date line switch to white automatically when the colour is dark.</p>
           <div class="sws" style="margin-bottom:18px">
             <div class="swc"><i id="merkAccI" style="background:#FFE074"></i><div><b id="merkAccN">Yellow</b><span id="merkAccH">#FFE074</span> · frame, label, button</div></div>
             <div class="swc"><i style="background:#FFFFFF"></i><div><b>White</b>#FFFFFF · title, logo</div></div>
@@ -743,7 +743,7 @@ body{padding-bottom:44px}
       <div class="card" style="margin-top:18px">
         <div class="ph"><h3>Fixed template rules</h3></div>
         <ul class="rules">
-          <li>Yellow frame 50 px from the edge, 18 px thick (measured on the Cine K ads).</li>
+          <li>Accent frame (yellow by default) 50 px from the edge, 18 px thick (measured on the Cine K ads).</li>
           <li>Label top left, title and button centred at the bottom, never over a face: the image focus shifts the image when needed.</li>
           <li>Long titles and labels shrink automatically until they fit. A word is never split.</li>
           <li>9:16 keeps 280 px at the top and 400 px at the bottom clear for the Stories and Reels interface.</li>
@@ -826,8 +826,10 @@ const FMT = {
   "1:1":  {w:1080, h:1080, top:108, bottom:116, title:88,  grad:0.30, naam:"Square 1:1", plaatsing:"Square feed, carousel", bestand:"1080x1080"}
 };
 const FKEYS = Object.keys(FMT);
-const ACCENTS = [["Cine K yellow", "#FFE074"], ["Discovery Screening magenta", "#D02E86"], ["Movie Classics red", "#D20C3F"]];
-const lumi = h => { const n = parseInt(h.slice(1), 16), ch = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * ch(n >> 16 & 255) + .7152 * ch(n >> 8 & 255) + .0722 * ch(n & 255); };
+const ACCENTS = [["Cine K yellow", "#FFE074"], ["Discovery Screening pink to purple", "#DC326D>#A93E97"], ["Movie Classics red", "#D20C3F"]];
+const accTop = h => String(h).split(">")[0], accBot = h => (String(h).split(">")[1] || accTop(h));
+const accCss = h => String(h).includes(">") ? `linear-gradient(180deg,${accTop(h)},${accBot(h)})` : h;
+const lumi = h => { h = accTop(h); const n = parseInt(h.slice(1), 16), ch = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * ch(n >> 16 & 255) + .7152 * ch(n >> 8 & 255) + .0722 * ch(n & 255); };
 const accentOf = f => (f && f.kleur) || S.kleur || YEL;
 const inkOn = h => lumi(h) > .4 ? "#0F0F0F" : "#FFFFFF";
 const accName = h => (ACCENTS.find(a => a[1].toLowerCase() === String(h).toLowerCase()) || ["Custom"])[0];
@@ -915,7 +917,8 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   const c = cv.getContext("2d");
   c.setTransform(k, 0, 0, k, 0, 0);
   c.fillStyle = "#0F0F0F"; c.fillRect(0, 0, W, H);
-  const ACC = accentOf(f), INK = inkOn(ACC), DATEC = lumi(ACC) > .3 ? ACC : "#FFFFFF";
+  const ACCV = accentOf(f), ACC = accTop(ACCV), INK = inkOn(ACC), DATEC = lumi(ACC) > .3 ? ACC : "#FFFFFF";
+  let FRAME = ACC; if (accBot(ACCV) !== ACC) { FRAME = c.createLinearGradient(0, INSET, 0, H - INSET); FRAME.addColorStop(0, ACC); FRAME.addColorStop(1, accBot(ACCV)); }
   const t = textsFor(f, L);
   const img = getImg(f);
   if (img) {
@@ -929,7 +932,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   const th = F.top + 260; g = c.createLinearGradient(0, 0, 0, th);
   g.addColorStop(0, "rgba(0,0,0,0.45)"); g.addColorStop(1, "rgba(0,0,0,0)");
   c.fillStyle = g; c.fillRect(0, 0, W, th);
-  c.strokeStyle = ACC; c.lineWidth = STROKE;
+  c.strokeStyle = FRAME; c.lineWidth = STROKE;
   c.strokeRect(INSET + STROKE / 2, INSET + STROKE / 2, W - 2 * INSET - STROKE, H - 2 * INSET - STROKE);
   const boxes = {};
   // label linksboven
@@ -1296,13 +1299,13 @@ $("#zipAll").addEventListener("click", () => zipFor(S.films.flatMap(f => FKEYS.f
 /* ---------- merk ---------- */
 function accBtns(sel, metDefault) {
   return (metDefault ? `<button type="button" class="def" data-acc="" aria-pressed="${!sel}">Brand default</button>` : "") +
-    ACCENTS.map(([n, h]) => `<button type="button" class="acc" data-acc="${h}" style="background:${h};color:${h}" aria-pressed="${sel.toLowerCase() === h.toLowerCase()}" aria-label="${n}" title="${n} ${h}"></button>`).join("") +
-    `<label class="cust" title="Custom colour" style="${sel && !ACCENTS.some(a => a[1].toLowerCase() === sel.toLowerCase()) ? `background:${sel};border-style:solid` : ""}">+<input type="color" data-acc-pick value="${sel || "#FFE074"}" aria-label="Custom colour"></label>`;
+    ACCENTS.map(([n, h]) => `<button type="button" class="acc" data-acc="${h}" style="background:${accCss(h)};color:${accTop(h)}" aria-pressed="${sel.toLowerCase() === h.toLowerCase()}" aria-label="${n}" title="${n} ${h.replace(">", " to ")}"></button>`).join("") +
+    `<label class="cust" title="Custom colour" style="${sel && !ACCENTS.some(a => a[1].toLowerCase() === sel.toLowerCase()) ? `background:${sel};border-style:solid` : ""}">+<input type="color" data-acc-pick value="${accTop(sel || "#FFE074")}" aria-label="Custom colour"></label>`;
 }
 function renderMerk() {
   renderTov();
   const k = S.kleur || YEL; $("#accMerk").innerHTML = accBtns(k, false);
-  $("#merkAccI").style.background = k; $("#merkAccN").textContent = accName(k); $("#merkAccH").textContent = k.toUpperCase();
+  $("#merkAccI").style.background = accCss(k); $("#merkAccN").textContent = accName(k); $("#merkAccH").textContent = k.toUpperCase().replace(">", " to ");
   $("#merkLogo").innerHTML = `<path fill-rule="evenodd" fill="#fff" d="${LOGO_STAR}"/><path fill-rule="evenodd" fill="#fff" d="${LOGO_WORD}"/>`;
   document.querySelectorAll("#logoSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pos === S.logoPos));
 }
