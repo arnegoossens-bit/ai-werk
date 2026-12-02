@@ -960,6 +960,17 @@ function drawCta(c, cx, y, text, bg, ink) {
   c.save(); c.translate(x + 56 + tw + 14, y + 26 + (cIn - 34) / 2); c.scale(34 / 24, 34 / 24); c.strokeStyle = ink; c.lineWidth = 2.6; c.lineCap = "round"; c.lineJoin = "round"; c.stroke(arrow); c.restore();
   return [x, y, w, h];
 }
+/* tekst die altijd binnen maxW blijft: eerst kleiner tot minSize, dan op twee regels */
+function fitLines(c, text, maxW, size, minSize, font) {
+  c.font = font(size); let w = c.measureText(text).width;
+  if (w <= maxW) return {size, lines: [text]};
+  const s1 = Math.floor(size * maxW / w);
+  if (s1 >= minSize) return {size: s1, lines: [text]};
+  const words = text.split(" "); let best = null;
+  for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(" "), b = words.slice(i).join(" "); c.font = font(size); const m = Math.max(c.measureText(a).width, c.measureText(b).width); if (!best || m < best[0]) best = [m, [a, b]]; }
+  if (!best) return {size: Math.max(12, s1), lines: [text]};
+  return {size: Math.min(size, Math.floor(size * maxW / best[0])), lines: best[1]};
+}
 function stackText(c, lines, cx, y, size, lh, font, col) { c.font = font(size); c.fillStyle = col; c.textAlign = "center"; const m = metr(c, font(size)); lines.forEach((ln, i) => c.fillText(ln, cx, y + i * lh + (lh - (m.a + m.d)) / 2 + m.a)); return lines.length * lh; }
 function finishAd(c, fk, W, H, opt, boxes) {
   if (opt.safe && fk === "9:16") {
@@ -1016,21 +1027,22 @@ function drawDS(c, fk, f, L, opt) {
     boxes.badge = [bx - R, by - R, 2 * R, 2 * R];
   }
   const T = fitTitle(c, t.title, MAXW, F.title, 56, 3, s => `900 ${s}px "Fira Sans Condensed"`), tLH = T.size * 0.92;
-  const fdS = fk === "1:1" ? 50 : 56, fd = s => `800 ${s}px Mulish`; c.font = fd(fdS); const md = metr(c, fd(fdS)), dateH = md.a + md.d;
+  const fd = s => `800 ${s}px Mulish`, DF = fitLines(c, t.date.toUpperCase(), MAXW, fk === "1:1" ? 50 : 56, 40, fd), fdS = DF.size;
+  c.font = fd(fdS); const md = metr(c, fd(fdS)), dLH = (md.a + md.d) * 1.12, dateH = DF.lines.length * dLH - (dLH - (md.a + md.d));
   const withCta = ctaInImg(f), ctaH = 26 + 28 + 38;
   const LW = 240, LH = LW * 40 / 190;
   const total = T.lines.length * tLH + 34 + dateH + (withCta ? 30 + ctaH : 0) + 44 + LH;
   let y = H - F.bottom - total;
   stackText(c, T.lines, W / 2, y, T.size, tLH, s => `900 ${s}px "Fira Sans Condensed"`, "#FFFFFF");
   boxes.title = [W / 2 - MAXW / 2, y, MAXW, T.lines.length * tLH]; y += T.lines.length * tLH + 34;
-  const dt = t.date.toUpperCase(); c.font = fd(fdS); c.fillStyle = "#FFFFFF"; c.textAlign = "center"; c.fillText(dt, W / 2, y + md.a);
-  const dw = c.measureText(dt).width; boxes.date = [W / 2 - dw / 2, y, dw, dateH]; y += dateH;
+  c.font = fd(fdS); c.fillStyle = "#FFFFFF"; c.textAlign = "center"; DF.lines.forEach((ln, i) => c.fillText(ln, W / 2, y + i * dLH + md.a));
+  const dw = Math.max(...DF.lines.map(ln => c.measureText(ln).width)); boxes.date = [W / 2 - dw / 2, y, dw, dateH]; y += dateH;
   if (withCta) { y += 30; boxes.cta = drawCta(c, W / 2, y, t.cta, DS_TOP, "#FFFFFF"); y += boxes.cta[3]; }
   y += 44; boxes.logo = drawLogoAt(c, W / 2, y, LW);
   const fg = c.createLinearGradient(0, 0, 0, H); fg.addColorStop(0, DS_TOP); fg.addColorStop(1, DS_BOT);
   c.strokeStyle = fg; c.lineWidth = 14; c.strokeRect(7, 7, W - 14, H - 14);
   finishAd(c, fk, W, H, opt, boxes);
-  return {tfs: T.size, autofit: T.size < F.title, lines: T.lines.length};
+  return {tfs: T.size, autofit: T.size < F.title, lines: T.lines.length, boxes};
 }
 /* Movie Classics */
 let MC_TEX = null;
@@ -1132,7 +1144,7 @@ function mcDeco(c, cx, top, cap, words, line, shadow) {
 const MC = {
   "4:5":  {track:[50,97,1030,1208], pitch:46.4, panel:[98,160,884,1000], coming:97, logoTop:null, cap:97, titleCap:104, dateCap:84, logoY:1250, LW:300},
   "1:1":  {track:[50,80,1030,990], pitch:46.4, panel:[98,138,884,812], coming:80, logoTop:null, cap:70, titleCap:86, dateCap:68, logoY:1012, LW:250},
-  "9:16": {track:[48,505,1032,1440], pitch:49, panel:[95,540,890,865], coming:428, logoTop:280, cap:76, titleCap:150, dateCap:46, logoY:1468, LW:300}
+  "9:16": {track:[48,505,1032,1440], pitch:49, panel:[95,540,890,865], coming:428, logoTop:285, cap:70, titleCap:150, dateCap:46, logoY:1468, LW:300}
 };
 function drawMC(c, fk, f, L, opt) {
   const F = FMT[fk], W = F.w, H = F.h, t = textsFor(f, L), boxes = {}, M = MC[fk];
@@ -1148,8 +1160,9 @@ function drawMC(c, fk, f, L, opt) {
   const [px, py, pw, ph] = M.panel; mcPanel(c, px, py, pw, ph);
   const tFont = s => `900 ${s}px "Fira Sans Condensed"`;
   const T = fitTitle(c, t.title, pw - 120, Math.round(M.titleCap / .72), 48, fk === "9:16" ? 2 : 3, tFont), tLH = T.size * .98;
-  const dS = Math.round(M.dateCap / .72); c.font = tFont(dS); const md = metr(c, tFont(dS));
-  const dateAt = y => { c.font = tFont(dS); c.fillStyle = "#E32230"; c.textAlign = "center"; c.fillText(t.date, W / 2, y + md.a); const dw = c.measureText(t.date).width; boxes.date = [W / 2 - dw / 2, y, dw, md.a + md.d]; };
+  const DF = fitLines(c, t.date, pw - 120, Math.round(M.dateCap / .72), Math.round(M.dateCap / .72 * .6), tFont), dS = DF.size; c.font = tFont(dS);
+  const md0 = metr(c, tFont(dS)), dLH = (md0.a + md0.d) * 1.05, md = {a: md0.a, d: md0.d + (DF.lines.length - 1) * dLH};
+  const dateAt = y => { c.font = tFont(dS); c.fillStyle = "#E32230"; c.textAlign = "center"; DF.lines.forEach((ln, i) => c.fillText(ln, W / 2, y + i * dLH + md0.a)); const dw = Math.max(...DF.lines.map(ln => c.measureText(ln).width)); boxes.date = [W / 2 - dw / 2, y, dw, md.a + md.d]; };
   if (fk === "9:16") {
     boxes.label = mcDeco(c, W / 2, M.logoTop, M.cap, ["M@VIE CLASSICS"], gold, null);
     let y = py + 44; dateAt(y); y += md.a + md.d + 22;
@@ -1157,18 +1170,23 @@ function drawMC(c, fk, f, L, opt) {
     boxes.title = [px + 60, y, pw - 120, T.lines.length * tLH]; y += T.lines.length * tLH + 34;
     c.save(); c.beginPath(); c.roundRect(px, py, pw, ph, 36); c.clip(); coverImg(c, f, fk, px, y, pw, py + ph - y); c.restore();
   } else {
-    const logoH = M.cap * 2.33, gap1 = M.cap * 1.2, gap2 = M.cap * .42;
-    const total = logoH + gap1 + T.lines.length * tLH + gap2 + md.a + md.d;
+    const logoH = M.cap * 2.33, gap1 = M.cap * 1.2, gap2 = M.cap * .42, withCta = ctaInImg(f), ctaH = 26 + 28 + 38;
+    let TT = T, tl = tLH;
+    const tot = () => logoH + gap1 + TT.lines.length * tl + gap2 + md.a + md.d + (withCta ? 40 + ctaH : 0);
+    while (tot() > ph - 60 && TT.size > 48) { TT = fitTitle(c, t.title, pw - 120, TT.size - 4, 48, 3, tFont); tl = TT.size * .98; }
+    T.size = TT.size; T.lines = TT.lines;
+    const total = tot();
     let y = py + (ph - total) / 2;
     boxes.label = mcDeco(c, W / 2, y, M.cap, ["M@VIE", "CLASSICS"], "#262012", "rgba(0,0,0,.35)"); y += logoH + gap1;
-    stackText(c, T.lines, W / 2, y, T.size, tLH, tFont, "#241F1E");
-    boxes.title = [px + 60, y, pw - 120, T.lines.length * tLH]; y += T.lines.length * tLH + gap2;
-    dateAt(y);
+    stackText(c, T.lines, W / 2, y, T.size, tl, tFont, "#241F1E");
+    boxes.title = [px + 60, y, pw - 120, T.lines.length * tl]; y += T.lines.length * tl + gap2;
+    dateAt(y); y += md.a + md.d;
+    if (withCta) boxes.cta = drawCta(c, W / 2, y + 40, t.cta, "#E32230", "#FFFFFF");
   }
-  if (ctaInImg(f)) boxes.cta = drawCta(c, W / 2, py + ph - 130, t.cta, "#E32230", "#FFFFFF");
+  if (fk === "9:16" && ctaInImg(f)) boxes.cta = drawCta(c, W / 2, py + ph - 130, t.cta, "#E32230", "#FFFFFF");
   boxes.logo = drawLogoAt(c, W / 2, M.logoY, M.LW);
   finishAd(c, fk, W, H, opt, boxes);
-  return {tfs: T.size, autofit: T.size < Math.round(M.titleCap / .72), lines: T.lines.length};
+  return {tfs: T.size, autofit: T.size < Math.round(M.titleCap / .72), lines: T.lines.length, boxes};
 }
 
 /* ---------- de renderer: tekent het Figma-template op canvas ---------- */
@@ -1281,7 +1299,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
     for (const p of pick) { const b = boxes[p]; if (b) c.strokeRect(b[0] - 14, b[1] - 12, b[2] + 28, b[3] + 24); }
     c.setLineDash([]);
   }
-  return {tfs, autofit: tfs < F.title, lines: lines.length};
+  return {tfs, autofit: tfs < F.title, lines: lines.length, boxes};
 }
 
 /* ---------- downloads (werkt als claude.ai-artifact en als gewone pagina) ---------- */
@@ -2101,6 +2119,7 @@ let rT; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTime
 /* ---------- start ---------- */
 /* hook voor developers en tests: tekent één asset op volle resolutie */
 window.__ready = loadAll;
+window.__kin = {films: () => S.films, drawAd};
 window.__draw = (cv, fk, fid, L) => drawAd(cv, fk, S.films.find(f => f.id === fid) || film(), L, 1);
 if (!S.rol) S.rol = "io";
 mergeCustom(); aiModeTag();
