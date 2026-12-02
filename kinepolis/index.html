@@ -532,6 +532,7 @@ body.klant .tovgrid textarea,body.klant .tovgrid input{pointer-events:none}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
 .vgrid canvas{width:100%;height:auto;border-radius:8px;display:block;background:#000}
 .vgrid .vc{font-size:12px;color:var(--muted);margin-top:6px}
+.lib{display:grid;gap:8px}.lib button,.lib .li{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line2);border-radius:14px;background:transparent;color:var(--ink);text-align:left;font:inherit;width:100%}.lib button{cursor:pointer}.lib button[aria-pressed=true]{border-color:var(--ink);background:rgba(255,255,255,.06)}.lib i{flex:none;width:26px;height:34px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.lib span{display:flex;flex-direction:column;gap:2px;min-width:0}.lib b{font-size:13px;font-weight:600}.lib small{font-size:11.5px;color:var(--muted);line-height:1.35}.lib em{margin-left:auto;font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
 .chk{display:flex;gap:10px;align-items:center;font-size:13px;cursor:pointer;margin:0 0 2px}.chk input{accent-color:#FFE074;width:16px;height:16px;margin:0}
 .chk2{display:flex;flex-wrap:wrap;gap:8px}
 .field .chk2 label,.chk2 label{display:inline-flex;gap:8px;align-items:center;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);font-size:13px;cursor:pointer;white-space:nowrap;margin:0;width:auto;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:500}
@@ -717,11 +718,11 @@ body{padding-bottom:44px}
         </div>
         <div class="card">
           <div class="ph"><h3>Colours and typefaces</h3></div>
-          <label class="gh" style="display:block;margin-bottom:8px">Accent colour (frame, label, button)</label>
-          <div class="accs" id="accMerk"></div>
-          <p class="note" style="margin:8px 0 18px">Measured in Kinepolis' own ads (Meta Ad Library, 2 December): yellow #FFE074 for Cine K, a pink to purple gradient (#F00B6D to #B6359C) for Discovery Screening, red #C00F2E for Movie Classics. Measured on the original ad image files, not on screenshots. Set the default here and override it per film in Assets, or pick any other colour with +. Button text and date line switch to white automatically when the colour is dark.</p>
+          <label class="gh" style="display:block;margin-bottom:8px">Series library</label>
+          <div id="libMerk"></div>
+          <p class="note" style="margin:8px 0 18px">Measured on the original ad image files in the Meta Ad Library (2 December): Cine K is always yellow #FFE074 (137 ads), Discovery Screening is pink to purple #F00B6D to #B6359C (9 ads), Movie Classics is red #C9112F with gold #FCCF6E (5 ads). No other frame colours are used. Pick the series per film in Assets; the colours come with it.</p>
           <div class="sws" style="margin-bottom:18px">
-            <div class="swc"><i id="merkAccI" style="background:#FFE074"></i><div><b id="merkAccN">Yellow</b><span id="merkAccH">#FFE074</span> · frame, label, button</div></div>
+            <div class="swc"><i style="background:#FFE074"></i><div><b>Cine K yellow</b>#FFE074 · frame, label, button</div></div>
             <div class="swc"><i style="background:#FFFFFF"></i><div><b>White</b>#FFFFFF · title, logo</div></div>
             <div class="swc"><i style="background:#0F0F0F"></i><div><b>Black</b>#0F0F0F · button text</div></div>
           </div>
@@ -834,7 +835,7 @@ const ACCENTS = [["Cine K yellow", "#FFE074"], ["Discovery Screening pink to pur
 const accTop = h => String(h).split(">")[0], accBot = h => (String(h).split(">")[1] || accTop(h));
 const accCss = h => String(h).includes(">") ? `linear-gradient(180deg,${accTop(h)},${accBot(h)})` : h;
 const lumi = h => { h = accTop(h); const n = parseInt(h.slice(1), 16), ch = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * ch(n >> 16 & 255) + .7152 * ch(n >> 8 & 255) + .0722 * ch(n & 255); };
-const accentOf = f => (f && f.kleur) || S.kleur || YEL;
+const accentOf = f => YEL;   // Cine K is altijd geel (gemeten op 137 ads); andere reeksen kies je als eigen template
 const inkOn = h => lumi(h) > .4 ? "#0F0F0F" : "#FFFFFF";
 const accName = h => (ACCENTS.find(a => a[1].toLowerCase() === String(h).toLowerCase()) || ["Custom"])[0];
 
@@ -925,7 +926,9 @@ const arrow = new Path2D("M5 12h14M13 6l6 6-6 6");
    Discovery Screening: kader tegen de rand 14 px, verloop #F00B6D -> #B6359C; logo in kader bovenaan.
    Movie Classics: rood #C9112F met textuur, lampjes om een crèmekleurig paneel #FEEFB4, COMING SOON goud #FCCF6E,
    titel #241F1E, datum #E32230. */
-const TPLS = {std:"Cine K · yellow frame + label", ds:"Discovery Screening · pink", mc:"Movie Classics · red, Coming soon"};
+const TPLS = {std:"Cine K", ds:"Discovery Screening", mc:"Movie Classics"};
+const TPL_LIB = [["std","Cine K","Yellow frame and label · #FFE074","#FFE074"],["ds","Discovery Screening","Pink to purple frame and logo · #F00B6D to #B6359C","linear-gradient(180deg,#F00B6D,#B6359C)"],["mc","Movie Classics","Red with marquee lights, Coming soon · #C9112F","#C9112F"]];
+const tplLib = sel => `<div class="lib" id="tplLib">${TPL_LIB.map(([k, n, sub, bg]) => `<button type="button" data-tpl="${k}" aria-pressed="${k === sel}"><i style="background:${bg}"></i><span><b>${n}</b><small>${sub}</small></span></button>`).join("")}</div>`;
 const tplOf = f => (f && f.tpl) || "std";
 const ctaInImg = f => f.ctaImg != null ? f.ctaImg : tplOf(f) === "std";
 const DS_CAP = 106.050, DS_W1 = 458.414, DS_W2 = 447.871, DS_GAP = 41.138;
@@ -1332,9 +1335,9 @@ function renderCtl() {
   const f = film(), t = {NL: textsFor(f, "NL"), FR: textsFor(f, "FR")};
   $("#ctl").innerHTML = `
     <div class="over">Film</div><h3>${esc(f.naam)}</h3>
-    <div class="grp"><div class="gh">Template</div>
-      <div class="field"><label for="i-tpl">Series template</label><select id="i-tpl">${opts(TPLS, tplOf(f))}</select></div>
-      <p class="note" style="margin:6px 0 0">${tplOf(f) === "ds" ? "Discovery Screening layout as in Kinepolis' own ads: pink to purple frame and logo, date line in white." : tplOf(f) === "mc" ? "Movie Classics layout as in Kinepolis' own ads: red background, marquee lights, Coming soon." : "Cine K layout as in Kinepolis' own ads: yellow frame and label (colour adjustable below), title, date line and button."}</p></div>
+    <div class="grp"><div class="gh">Series from the library</div>
+      ${tplLib(tplOf(f))}
+      <p class="note" style="margin:8px 0 0">Each series comes with its own colours and layout, exactly as in Kinepolis' own ads, so series never get mixed.</p></div>
     <div class="grp"><div class="gh">Title</div>
       <div class="field"><label for="i-tNL">Dutch</label><input id="i-tNL" value="${esc(f.titel.NL)}"></div>
       <div class="field"><label for="i-tFR">French</label><input id="i-tFR" value="${esc(f.titel.FR)}"></div></div>
@@ -1349,9 +1352,7 @@ function renderCtl() {
       <div class="field"><label for="i-cFR">Text FR</label><input id="i-cFR" value="${esc(t.FR.cta)}"></div></div>
     ${tplOf(f) === "std" ? `<div class="grp"><div class="gh">Label</div>
       <div class="field"><label for="i-lab">Screening format</label><select id="i-lab">${opts(LABELS, f.label)}</select></div></div>
-    <div class="grp"><div class="gh">Accent colour</div>
-      <div class="accs" id="accFilm">${accBtns(f.kleur || "", true)}</div>
-      <p class="note" style="margin:8px 0 0">Frame, label and button. ${f.kleur ? `This film uses its own colour (${accName(f.kleur)}).` : `This film follows the brand default (${accName(S.kleur || YEL)}).`}</p></div>` : ""}
+` : ""}
     ${tplOf(f) === "ds" ? `<div class="grp"><div class="gh">Price badge</div>
       <div class="field"><label for="i-bNL">Dutch</label><input id="i-bNL" placeholder="Voor slechts | € 9,95" value="${esc((f.badge || {}).NL || "")}"></div>
       <div class="field"><label for="i-bFR">French</label><input id="i-bFR" placeholder="Pour seulement | 9,95 €" value="${esc((f.badge || {}).FR || "")}"></div>
@@ -1579,8 +1580,7 @@ function accBtns(sel, metDefault) {
 }
 function renderMerk() {
   renderTov();
-  const k = S.kleur || YEL; $("#accMerk").innerHTML = accBtns(k, false);
-  $("#merkAccI").style.background = accCss(k); $("#merkAccN").textContent = accName(k); $("#merkAccH").textContent = k.toUpperCase().replace(">", " to ");
+  $("#libMerk").innerHTML = `<div class="lib ro">${TPL_LIB.map(([k, n, sub, bg]) => `<div class="li"><i style="background:${bg}"></i><span><b>${n}</b><small>${sub}</small></span><em>${(n => n + (n === 1 ? " film" : " films"))(S.films.filter(f => tplOf(f) === k).length)}</em></div>`).join("")}</div>`;
   $("#merkLogo").innerHTML = `<path fill-rule="evenodd" fill="#fff" d="${LOGO_STAR}"/><path fill-rule="evenodd" fill="#fff" d="${LOGO_WORD}"/>`;
   document.querySelectorAll("#logoSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pos === S.logoPos));
 }
@@ -1589,10 +1589,9 @@ function zetKleur(scope, v) {
   else { const f = film(); if (v) f.kleur = v; else delete f.kleur; toast(v ? `${f.titel.NL} now uses ${accName(v) === "Custom" ? "a custom colour" : accName(v)}.` : `${f.titel.NL} follows the brand default again.`); }
   save(); renderMerk(); renderCtl(); renderAll();
 }
-$("#accMerk").addEventListener("click", e => { const b = e.target.closest("[data-acc]"); if (b && b.tagName === "BUTTON") zetKleur("merk", b.dataset.acc); });
-$("#accMerk").addEventListener("change", e => { if (e.target.matches("[data-acc-pick]")) zetKleur("merk", e.target.value); });
-document.addEventListener("click", e => { const b = e.target.closest("#accFilm [data-acc]"); if (b && b.tagName === "BUTTON") zetKleur("film", b.dataset.acc); });
-document.addEventListener("change", e => { if (e.target.matches("#accFilm [data-acc-pick]")) zetKleur("film", e.target.value); });
+document.addEventListener("click", e => { const b = e.target.closest("#tplLib [data-tpl]"); if (!b) return; const f = film(), v = b.dataset.tpl; if (tplOf(f) === v) return;
+  f.tpl = v; delete f.ctaImg; if (v === "ds" && !["dag","avp"].includes(f.datum)) f.datum = "dag"; if (v === "mc") f.datum = "twee"; if (v === "std" && ["dag","twee"].includes(f.datum)) f.datum = "vanaf";
+  toast(`${f.titel.NL} now uses the ${TPLS[v]} series.`); save(); renderCtl(); renderAll(); if (typeof renderMerk === "function") renderMerk(); });
 $("#logoSeg").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   S.logoPos = b.dataset.pos; save(); renderMerk(); updLogoTxt();
