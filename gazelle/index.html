@@ -2077,12 +2077,17 @@ function renderPlan() {
     for (const [id, x] of Object.entries(P.films)) { const f = S.films.find(z => z.id === id); if (!f) continue; if (x.vest.length) f.dcoLoc = x.vest; if (x.talen.length) f.dcoLangs = x.talen;
       for (const [soort, ax, veld] of [["kop", "dco", "kop"], ["sub", "dcoDat", "sub"]]) { const T = x.teksten || {}; if (!Object.values(T).some(t => t[veld])) continue;
         const key = "lev_" + f.id, oud = S.dict[soort][f[soort]] || {}, e1 = {}; ["NL", "FR", ...Object.keys(T)].forEach(L => { e1[L] = (T[L] && T[L][veld]) || oud[L] || (T.NL && T.NL[veld]) || ""; });
-        S.dict[soort][key] = e1; CUSTOM()[soort][key] = e1; f[soort] = key; f[ax] = [key, ...dcoAx(f, ax).filter(k => k !== key)]; }
+        S.dict[soort][key] = e1; CUSTOM()[soort][key] = e1; f[soort] = key; f[ax] = [key, ...dcoAx(f, ax).filter(k => k !== key)];
+        if (soort === "kop") f.kopEigen = {NL: "", FR: ""}; }
+      syncNamen();
       const codes = [...new Set(Object.values(x.plats).flatMap(p => p.vis || []))], V = mp().vis;
       const opts = codes.map(c => { const v = V.find(y => y.code === c); if (!v || !v.src) return null; const bn = u => String(u || "").split("/").pop(); if (v.src === IMGS[f.id] || (v.soort === "Packshot" && bn(IMGS[f.id]) && v.naam === bn(IMGS[f.id]))) return "pack"; if (v.src === FOTOS[f.id] || (bn(FOTOS[f.id]) && v.naam === bn(FOTOS[f.id]))) return "foto"; return "vis:" + c; }).filter(Boolean);
       if (opts.length) { f.dcoImg = [...new Set(opts)]; f.beeld = f.dcoImg[0]; } }
-    P.toegepast = true; save(); renderPlan(); renderCamps(); okBadge();
-    toast("Toegepast: plaatsingen, talen, markten, beelden, teksten en campagnenamen volgen nu het mediaplan.");
+    let nv = 0; for (const id of Object.keys(P.films)) { const f = S.films.find(z => z.id === id); if (!f) continue; // elke gewijzigde ad wordt een nieuwe versie voor de iO-check
+      for (const Pk of platsFor(f)) { const x = okState(f.id, Pk); if (!veranderd(f, x)) continue; x.versies.push({n: x.versies.length + 1, t: Date.now(), snap: snap(f), vrij: false}); x.s = "check";
+        x.log.push({wie: IO, t: Date.now(), s: "nieuw", c: `Versie ${x.versies.length} gemaakt uit het mediaplan.`, v: x.versies.length}); nv++; } }
+    P.toegepast = true; P.nieuweVersies = nv; save(); renderPlan(); renderCamps(); okBadge(); renderCtl();
+    toast(`Toegepast: alles volgt nu het mediaplan.${P.nieuweVersies ? ` ${P.nieuweVersies} nieuwe versies wachten op de iO-check in Goedkeuren.` : ""}`);
   });
 }
 const platsFor = f => { const P = S.planIn; return P && P.toegepast && P.films[f.id] ? PKV().filter(k => P.films[f.id].plats[k] || k === "extra") : PKV(); };
