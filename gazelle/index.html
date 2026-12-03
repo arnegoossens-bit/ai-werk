@@ -753,6 +753,7 @@ body.klant .agok{display:none}
 #pfr .c.wijs canvas{outline:3px solid var(--accent);outline-offset:3px}
 #agRun{margin-top:14px}
 </style>
+<style>.ondcv{width:100%;border-radius:12px;border:1px solid var(--line);cursor:crosshair;touch-action:none;display:block}</style>
 </head>
 <body>
 <div class="app">
@@ -1053,7 +1054,7 @@ for (const [k, u] of Object.entries(AW)) { const i = new Image(); i.onload = () 
 /* ---------- vaste template-maten, gemeten op de eigen Gazelle-ads (Ad Library 27/11), gelijk aan de Figma-component ---------- */
 const FMT = {
   "4:5":  {w:1080, h:1350, naam:"Feed 4:5", plaatsing:"Facebook en Instagram feed", bestand:"1080x1350", L:{h1:158, sub:250, bike:[165,392,750,730], badge:[64,1110,190,210], logo:[1242,284]}},
-  "9:16": {w:1080, h:1920, naam:"Stories en Reels 9:16", plaatsing:"Stories en Reels", bestand:"1080x1920", L:{h1:252, sub:348, bike:[218,556,645,583], badge:[64,1130,170,200], logo:[1203,285]}},
+  "9:16": {w:1080, h:1920, naam:"Stories en Reels 9:16", plaatsing:"Stories en Reels", bestand:"1080x1920", L:{h1:280, sub:376, bike:[218,556,645,583], badge:[64,1130,170,200], logo:[1203,285]}},
   "1:1":  {w:1080, h:1080, naam:"Vierkant 1:1", plaatsing:"Feed vierkant, Demand Gen", bestand:"1080x1080", L:{h1:112, sub:209, bike:[225,330,650,560], badge:[64,895,178,200], logo:[970,284]}},
   "1.91:1": {w:1200, h:628, naam:"Liggend 1.91:1", plaatsing:"Google Demand Gen", bestand:"1200x628", L:null}
 };
@@ -1235,11 +1236,12 @@ function faceOverlap(faces, P, fx, fy, boxes, z) {
   const s = Math.max(P.w / P.iw, P.h / P.ih) * z, dw = P.iw * s, dh = P.ih * s, ox = P.x + (P.w - dw) * fx, oy = P.y + (P.h - dh) * fy;
   let tot = 0;
   for (const q of faces) {
-    // gezicht met wat ruimte voor haar, helm en kin
-    const x0 = ox + (q.x - q.w * .15) * dw, y0 = oy + (q.y - q.h * .35) * dh, x1 = ox + (q.x + q.w * 1.15) * dw, y1 = oy + (q.y + q.h * 1.2) * dh;
+    // gezicht met wat ruimte voor haar, helm en kin; een aangeduid onderwerp met een kleine marge
+    const m = q.ond ? [.02, .02, 1.02, 1.02] : [.15, .35, 1.15, 1.2];
+    const x0 = ox + (q.x - q.w * m[0]) * dw, y0 = oy + (q.y - q.h * m[1]) * dh, x1 = ox + (q.x + q.w * m[2]) * dw, y1 = oy + (q.y + q.h * m[3]) * dh;
     const fx0 = ox + q.x * dw, fy0 = oy + q.y * dh, fx1 = fx0 + q.w * dw, fy1 = fy0 + q.h * dh;
     const vis = Math.max(0, Math.min(fx1, P.x + P.w) - Math.max(fx0, P.x)) * Math.max(0, Math.min(fy1, P.y + P.h) - Math.max(fy0, P.y));
-    tot += ((fx1 - fx0) * (fy1 - fy0) - vis) * 6; // nooit afgesneden door de rand
+    tot += ((fx1 - fx0) * (fy1 - fy0) - vis) * (q.ond ? 8 : 6); // nooit afgesneden door de rand
     for (const b of boxes) { const ix = Math.max(0, Math.min(x1, b[0] + b[2] + 16) - Math.max(x0, b[0] - 16)), iy = Math.max(0, Math.min(y1, b[1] + b[3] + 16) - Math.max(y0, b[1] - 16)); tot += ix * iy; }
   }
   return tot;
@@ -1248,12 +1250,14 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   LASTIMG = null;
   const r = drawAdBase(cv, fk, f, L, k, opt), P = LASTIMG;
   if (!P) return r;
-  if (!(P.key in FACES)) { facesFor(P.el); return r; }
-  const faces = FACES[P.key]; r.faces = faces.length;
+  const ond = ondVan(f, P.key);
+  if (!(P.key in FACES)) facesFor(P.el);
+  const gez = FACES[P.key] || [], faces = [...gez, ...(ond ? [{...ond, ond: true}] : [])]; r.faces = gez.length; r.ond = !!ond;
   if (!faces.length) return r;
+  const plaats = (fx, fy, z) => { const s = Math.max(P.w / P.iw, P.h / P.ih) * z, dw = P.iw * s, dh = P.ih * s, ox = P.x + (P.w - dw) * fx, oy = P.y + (P.h - dh) * fy; return faces.map(q => ({naam: q.ond ? "onderwerp" : "gezicht", box: [ox + q.x * dw, oy + q.y * dh, q.w * dw, q.h * dh]})); };
   const boxes = Object.values(r.boxes).filter(Boolean), fc = P.fc, z0 = P.z;
   const now = faceOverlap(faces, P, fc[0], fc[1], boxes, z0);
-  if (now < 1) { r.faceOk = true; return r; }
+  if (now < 1) { r.faceOk = true; r.vrij = plaats(fc[0], fc[1], z0); return r; }
   let best = [now, fc[0], fc[1], z0];
   for (let z = z0; z <= 2.001 && best[0] >= 1; z += 0.1) {
     const s = Math.max(P.w / P.iw, P.h / P.ih) * z, canX = P.iw * s - P.w > 1, canY = P.ih * s - P.h > 1;
@@ -1266,7 +1270,7 @@ function drawAd(cv, fk, f, L, k, opt = {}) {
   }
   const f2 = {...f, focus: {...(f.focus || {}), [fk]: [best[1], best[2]]}, zoom: {...(f.zoom || {}), [fk]: best[3]}};
   const r2 = drawAdBase(cv, fk, f2, L, k, opt);
-  r2.faces = faces.length; r2.faceOk = best[0] < 1; r2.faceMoved = true; r2.faceZoom = best[3];
+  r2.faces = gez.length; r2.ond = !!ond; r2.faceOk = best[0] < 1; r2.faceMoved = true; r2.faceZoom = best[3]; r2.vrij = plaats(best[1], best[2], best[3]);
   return r2;
 }
 function faceStatus(f) {
@@ -1274,11 +1278,12 @@ function faceStatus(f) {
   if (!foto) return "";
   if (!(foto.src in FACES)) { facesFor(foto); return "Gezichten zoeken in het beeld…"; }
   const lijst = FACES[foto.src]; if (lijst.fout) return "Gezichtsherkenning is nu niet beschikbaar. Kijk zelf na dat er geen tekst over een gezicht staat.";
-  const n = lijst.length; if (!n) return "Geen gezichten gevonden in dit beeld.";
+  const n = lijst.length, ond = !!ondVan(f, foto.src); if (!n && !ond) return "Geen gezichten gevonden in dit beeld. Duid hieronder het belangrijkste onderwerp aan als iets altijd zichtbaar moet blijven.";
   const cv = document.createElement("canvas"), bad = [], zoom = [];
   for (const fk of ALLFK()) for (const L of langsVan(f)) { const r = drawAd(cv, fk, f, L, 0.15); if (r.faceOk === false && !bad.includes(fk)) bad.push(fk); if (r.faceZoom > zoomOf(f, fk) + .01 && !zoom.includes(fk)) zoom.push(fk); }
-  return bad.length ? `<b style="color:var(--warn)">${n} ${n === 1 ? "gezicht" : "gezichten"} gevonden. In ${bad.join(", ")} lukt het niet om ${n === 1 ? "het gezicht" : "elk gezicht"} vrij te houden van tekst: kies voor dat formaat een ander beeld.</b>`
-    : `<b>${n} ${n === 1 ? "gezicht" : "gezichten"} gevonden</b>, vrij van tekst, keurmerk en logo in elk formaat en elke taal${zoom.length ? ` (ingezoomd in ${zoom.join(", ")})` : ""}.`;
+  const wat = [n ? `${n} ${n === 1 ? "gezicht" : "gezichten"}` : "", ond ? "het onderwerp" : ""].filter(Boolean).join(" en ");
+  return bad.length ? `<b style="color:var(--warn)">${wat[0].toUpperCase() + wat.slice(1)}: in ${bad.join(", ")} lukt het niet om alles volledig en vrij van tekst te houden. Kies voor dat formaat een ander beeld of een kleiner onderwerp.</b>`
+    : `<b>${wat[0].toUpperCase() + wat.slice(1)}</b>: volledig zichtbaar en vrij van tekst, keurmerk en logo in elk formaat en elke taal${zoom.length ? ` (ingezoomd in ${zoom.join(", ")})` : ""}.`;
 }
 function drawAdBase(cv, fk, f, L, k, opt = {}) {
   const F = FMTA(fk), gen = isGen(fk), P = gen ? afgeleidL(fk) : F.L; let W = F.w, H = F.h;
@@ -1363,7 +1368,7 @@ async function zipFor(list, name) {
   if (!window.JSZip) { toast("ZIP-bibliotheek niet geladen."); return; }
   toast("ZIP wordt gemaakt…"); const t0z = performance.now();
   await loadAll();
-  const z = new JSZip(), rows = [["map", "bestand", "model", "platform", "formaat", "taal", "markt", "ad set", "kop", "subregel", "keurmerk", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm-tags", "alt-tekst", "contrast kop", "contrast subregel"]];
+  const z = new JSZip(), rows = [["map", "bestand", "model", "platform", "formaat", "taal", "markt", "ad set", "kop", "subregel", "keurmerk", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm-tags", "alt-tekst", "contrast kop", "contrast subregel", "botsingen"]];
   const mislukt = [];
   const cache = new Map();
   for (const [f, fk, L, key] of list) {
@@ -1376,7 +1381,7 @@ async function zipFor(list, name) {
       const dir = [`GAZ_${slug(f.naam)}`, PMAP[P], FMAP(fk), L, LOCNAAM[loc]].join("/");
       z.file(dir + "/" + file, blob);
       const u = utm(f, P, fk, L, loc);
-      rows.push([dir, file, f.naam, PLAT[P].naam, fk, L, LOCNAAM[loc], adsetNaam(f, P, L, loc), t.kop, t.sub, t.kw, u.source, u.medium, u.campaign, u.content, u.qs, altTekst(f, L), ct.kop ?? "", ct.sub ?? ""]);
+      rows.push([dir, file, f.naam, PLAT[P].naam, fk, L, LOCNAAM[loc], adsetNaam(f, P, L, loc), t.kop, t.sub, t.kw, u.source, u.medium, u.campaign, u.content, u.qs, altTekst(f, L), ct.kop ?? "", ct.sub ?? "", botsingen(f, fk, L).join(", ") || "geen"]);
     }
   }
   const csv = rows.map(r => r.map(c => /[",;\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(";")).join("\r\n");
@@ -1414,6 +1419,54 @@ function leesbaarHtml(f, fks, L) {
 const ALT = {NL: (f, t) => `Gazelle ${f.naam}, elektrische fiets. ${t.kop}.${t.kw ? " Label: " + t.kw + "." : ""}`, FR: (f, t) => `Gazelle ${f.naam}, vélo électrique. ${t.kop}.${t.kw ? " Label : " + t.kw + "." : ""}`};
 const altTekst = (f, L) => { const t = textsFor(f, L), kop = String(t.kop).replace(/\s+/g, " ").trim().replace(/[.!?]$/, ""), sub = String(t.sub).replace(/\s+/g, " ").trim();
   const zin = /^[a-zà-ÿ]/.test(sub) ? `${kop} ${sub}` : `${kop}. ${sub}`; return (ALT[L] || ALT.NL)(f, {kop: zin.replace(/[.!?]$/, ""), sub: "", kw: t.kw}).replace(/\.\s+\./g, ".").replace(/\. \. /g, ". "); };
+
+
+/* ---------- belangrijk onderwerp per beeld ----------
+   Per sfeerbeeld een vak (fracties van het beeld) dat altijd volledig zichtbaar en vrij van tekst, logo en label moet blijven,
+   in elk formaat. Werkt zoals gezichten: eerst schuiven, dan zo nodig inzoomen, anders een melding. */
+const imgId = src => { let h = 2166136261; const t = String(src || ""); for (let i = 0; i < t.length; i += Math.max(1, Math.floor(t.length / 4000))) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36) + t.length.toString(36); };
+const ondVan = (f, src) => (f.onderwerp || {})[imgId(src)] || null;
+function huidigeFoto(f) { const vi = visVan(f.beeld); return vi ? (vi.v.soort !== "Packshot" && vi.img) : (f.beeld === "foto" && fotoVan(f)); }
+function ondTeken(f) {
+  const cv = $("#ondCv"), img = huidigeFoto(f); if (!cv || !img || !img.naturalWidth) return;
+  const W = cv.clientWidth || 300, H = Math.round(W * img.naturalHeight / img.naturalWidth); cv.width = W * 2; cv.height = H * 2; cv.style.height = H + "px";
+  const c = cv.getContext("2d"); c.drawImage(img, 0, 0, cv.width, cv.height);
+  const g = FACES[img.src] || []; c.lineWidth = 3; c.strokeStyle = "rgba(255,255,255,.85)"; c.setLineDash([8, 6]);
+  for (const q of g) c.strokeRect(q.x * cv.width, q.y * cv.height, q.w * cv.width, q.h * cv.height);
+  const o = ondVan(f, img.src); c.setLineDash([]);
+  if (o) { c.fillStyle = "rgba(91,91,255,.18)"; c.fillRect(o.x * cv.width, o.y * cv.height, o.w * cv.width, o.h * cv.height); c.strokeStyle = "#7B7BFF"; c.lineWidth = 4; c.strokeRect(o.x * cv.width, o.y * cv.height, o.w * cv.width, o.h * cv.height); }
+}
+function ondBind(f) {
+  const cv = $("#ondCv"); if (!cv) return; const img = huidigeFoto(f); if (!img) return;
+  if (!img.naturalWidth) { img.addEventListener("load", () => ondTeken(f), {once: true}); } ondTeken(f);
+  let st = null; const pos = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  cv.addEventListener("pointerdown", e => { st = pos(e); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!st) return; const p = pos(e); f.onderwerp = f.onderwerp || {}; f.onderwerp[imgId(img.src)] = {x: Math.min(st[0], p[0]), y: Math.min(st[1], p[1]), w: Math.abs(p[0] - st[0]), h: Math.abs(p[1] - st[1])}; ondTeken(f); });
+  cv.addEventListener("pointerup", () => { if (!st) return; st = null; const o = ondVan(f, img.src); if (o && (o.w < .02 || o.h < .02)) delete f.onderwerp[imgId(img.src)]; save(); renderAll(); faceNoteLater(); ondTeken(f); });
+}
+
+/* ---------- botsingscontrole: alle elementen tegen elkaar en tegen de veilige zones ----------
+   Kop, subregel, keurmerk, logo, gezichten en het onderwerp mogen elkaar niet raken (marge 8 px), alles binnen het frame,
+   en in 9:16 geen tekst of logo in de bovenste 14% en de onderste 20% (veilige zones van Stories en Reels). */
+const NAAMNL = {kop: "kop", sub: "subregel", badge: "keurmerk", logo: "logo", gezicht: "gezicht", onderwerp: "onderwerp"};
+function botsingen(f, fk, L) {
+  const r = drawAd(document.createElement("canvas"), fk, f, L, 0.2), F = FMTA(fk), W = fk === "1.91:1" ? 1200 : F.w, H = fk === "1.91:1" ? 628 : F.h, m = 8, uit = [];
+  const els = Object.entries(r.boxes).filter(([n, b]) => b && NAAMNL[n]).map(([n, b]) => ({naam: n, box: b})).concat(r.vrij || []);
+  const raak = (a, b) => Math.min(a[0] + a[2], b[0] + b[2]) + m > Math.max(a[0], b[0]) && Math.min(a[1] + a[3], b[1] + b[3]) + m > Math.max(a[1], b[1]);
+  for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const a = els[i], b = els[j];
+    if ((a.naam === "gezicht" || a.naam === "onderwerp") && (b.naam === "gezicht" || b.naam === "onderwerp")) continue;
+    const blok = [a.naam, b.naam].sort().join() === "kop,sub"; // kop en subregel horen bij elkaar: enkel echte overlap telt
+    if (blok ? (Math.min(a.box[0] + a.box[2], b.box[0] + b.box[2]) > Math.max(a.box[0], b.box[0]) && Math.min(a.box[1] + a.box[3], b.box[1] + b.box[3]) - Math.max(a.box[1], b.box[1]) > 2) : raak(a.box, b.box)) uit.push(`${NAAMNL[a.naam]} raakt ${NAAMNL[b.naam]}`); }
+  for (const e of els) { const b = e.box; if (e.naam === "gezicht" || e.naam === "onderwerp") continue;
+    if (b[0] < 0 || b[1] < 0 || b[0] + b[2] > W + 1 || b[1] + b[3] > H + 1) uit.push(`${NAAMNL[e.naam]} valt buiten het frame`);
+    if (fk === "9:16" && e.naam !== "badge" && (b[1] < H * 0.14 - 1 || b[1] + b[3] > H * 0.8 + 1)) uit.push(`${NAAMNL[e.naam]} staat in de veilige zone`); }
+  return [...new Set(uit)];
+}
+function botsHtml(f, fks, langs) {
+  const rij = fks.map(fk => { const all = [...new Set(langs.flatMap(L => botsingen(f, fk, L).map(x => x + (langs.length > 1 ? ` (${L})` : ""))))];
+    return `<span class="tag ${all.length ? "warn" : "ok"}">${fk}: ${all.length ? esc(all.join(", ")) : "niets raakt elkaar"}</span>`; }).join(" ");
+  return `<div class="aglbl">Botsingen en veilige zones</div><div class="chips">${rij}</div>`;
+}
 
 /* ---------- campagnebalk met modellen ---------- */
 function renderCamps() {
@@ -1453,8 +1506,12 @@ function renderCtl() {
       <div class="sl"><label for="i-fx">↔</label><input id="i-fx" data-ax="0" type="range" min="0" max="100" value="${Math.round(fc[0] * 100)}" aria-label="Uitsnede ${ctlFk} links of rechts"></div>
       <div class="sl"><label for="i-fy">↕</label><input id="i-fy" data-ax="1" type="range" min="0" max="100" value="${Math.round(fc[1] * 100)}" aria-label="Uitsnede ${ctlFk} omhoog of omlaag"></div>
       <div class="sl"><label for="i-z">Zoom</label><input id="i-z" type="range" min="100" max="200" value="${Math.round(zoomOf(f, ctlFk) * 100)}" aria-label="Zoom ${ctlFk}"></div>
-      <p class="note" style="margin:6px 0 0">Jouw uitsnede is de voorkeur. Komt een gezicht onder tekst of tegen de rand, dan schuift de tool het beeld en zoomt zo nodig in, tot maximaal 2x.</p></div>`; })() : ""}
+      <p class="note" style="margin:6px 0 0">Jouw uitsnede is de voorkeur. Komt een gezicht of het onderwerp onder tekst of tegen de rand, dan schuift de tool het beeld en zoomt zo nodig in, tot maximaal 2x.</p>
+      <div class="field" style="margin-top:14px"><label>Belangrijk onderwerp</label><canvas id="ondCv" class="ondcv" aria-label="Sleep een vak rond wat altijd volledig zichtbaar moet blijven"></canvas>
+      <p class="note" style="margin:6px 0 0">${ondVan(f, (huidigeFoto(f) || {}).src) ? "Dit vak blijft in elk formaat volledig zichtbaar en vrij van tekst, logo en keurmerk." : "Sleep een vak rond wat altijd volledig zichtbaar moet blijven, bv. de fiets of het gebouw. Stippellijnen zijn gevonden gezichten."}</p>
+      ${ondVan(f, (huidigeFoto(f) || {}).src) ? `<button class="btn sm ghost" id="ondWis" style="margin-top:8px">Vak wissen</button>` : ""}</div></div>`; })() : ""}
     <div class="lock"><svg viewBox="0 0 20 20" fill="none"><rect x="4" y="9" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M7 9V6.5a3 3 0 016 0V9" stroke="currentColor" stroke-width="1.7"/></svg><div><b>Logo: onderaan in het midden</b><br>Ligt vast voor alle modellen en formaten, zoals in elke Gazelle-ad.</div></div>`;
+  if (isFoto(film())) ondBind(film());
 }
 let ctlFk = "4:5";
 const isFoto = f => { const vi = visVan(f.beeld); return vi ? vi.v.soort !== "Packshot" : f.beeld === "foto" && heeftFoto(f); };
@@ -1480,6 +1537,7 @@ $("#ctl").addEventListener("click", e => {
   if (e.target.id === "i-up") { delete $("#upl").dataset.nieuw; $("#upl").click(); return; }
   const b = e.target.closest("[data-bg]"); if (b) { film().bg = b.dataset.bg; save(); renderCtl(); renderAll(); }
   const uf = e.target.closest("[data-ufk]"); if (uf) { ctlFk = uf.dataset.ufk; renderCtl(); return; }
+  if (e.target.id === "ondWis") { const f = film(), img = huidigeFoto(f); if (f.onderwerp && img) delete f.onderwerp[imgId(img.src)]; save(); renderAll(); renderCtl(); return; }
   const st = e.target.closest("[data-st]"); if (st && !st.disabled) { film().beeld = st.dataset.st; save(); renderCtl(); renderAll(); }
 });
 const KW = {eclipse:"ebike24", grenoble:"if26", avignon:"cb26", curb:"reddot26", ultimate:"ad26"};
@@ -2076,7 +2134,7 @@ function renderOk() {
     if (st === "chg" || (st !== "check" && veranderd(f, x))) dec.innerHTML = veranderd(f, x) ? `<button class="btn sm" data-act="nieuw">Opslaan als versie ${x.versies.length + 1}</button><span class="note">De wijzigingen in Assets worden versie ${x.versies.length + 1}.</span>` : `<button class="btn sm" data-act="open">Aanpassen in Assets</button>`;
     else if (st === "check") dec.innerHTML = `<button class="btn sm" data-act="vrij">Gecheckt, klaarzetten voor Gazelle</button><button class="btn sm ghost" data-act="open">Nog aanpassen</button>`;
     else dec.innerHTML = `<span class="note">${st === "ok" ? `Goedgekeurd: ${pubNa(f)}.` : "Wacht op het oordeel van Gazelle."}</span><button class="btn sm ghost" data-act="open">Openen in Assets</button>${st === "ok" ? (GOUD().some(g => g.fid === f.id && g.P === P) ? `<span class="tag ok"><span class="d"></span>In de gouden set</span>` : `<button class="btn sm line" data-act="goud">Aan gouden set toevoegen</button>`) : ""}`;
-    dec.insertAdjacentHTML("afterend", `<div class="agok">${leesbaarHtml({...f, agentRegels: [], ...ver.snap}, pl.fks, langsVan(f)[0])}</div><div class="agok" id="agOk"><div class="aglbl">Feedback aan de agent</div>${agentVoorstel && agentVoorstel.ctx === "ok" && agentVoorstel.fid === f.id && agentVoorstel.P === P ? `<div class="agmsg jij"><b>${esc(IO)}</b><p>${esc(agentVoorstel.zin.tekst)}</p></div>` + voorstelHtml(agentVoorstel, "ok") : `<div class="aginput"><input id="agFb" placeholder="Bv. kop mag groter, subregel op één regel, of: waarom is de kop zo klein?"><button class="btn sm" data-act="fb">Naar de agent</button></div><p class="note" id="agWijsNote" style="margin:6px 0 0">${agWijs && agWijs.fid === f.id ? `Je wijst naar <b>${esc(agWijs.naam)}</b> in ${agWijs.fk} (${agWijs.L}). Typ wat er anders moet.` : "Klik in een ad om aan te wijzen waar het over gaat. De agent past het toe als nieuwe versie en vraagt of het eenmalig is of een regel voor Gazelle."}</p>`}</div>`);
+    dec.insertAdjacentHTML("afterend", `<div class="agok">${leesbaarHtml({...f, agentRegels: [], ...ver.snap}, pl.fks, langsVan(f)[0])}${botsHtml({...f, agentRegels: [], ...ver.snap}, pl.fks, langsVan(f))}</div><div class="agok" id="agOk"><div class="aglbl">Feedback aan de agent</div>${agentVoorstel && agentVoorstel.ctx === "ok" && agentVoorstel.fid === f.id && agentVoorstel.P === P ? `<div class="agmsg jij"><b>${esc(IO)}</b><p>${esc(agentVoorstel.zin.tekst)}</p></div>` + voorstelHtml(agentVoorstel, "ok") : `<div class="aginput"><input id="agFb" placeholder="Bv. kop mag groter, subregel op één regel, of: waarom is de kop zo klein?"><button class="btn sm" data-act="fb">Naar de agent</button></div><p class="note" id="agWijsNote" style="margin:6px 0 0">${agWijs && agWijs.fid === f.id ? `Je wijst naar <b>${esc(agWijs.naam)}</b> in ${agWijs.fk} (${agWijs.L}). Typ wat er anders moet.` : "Klik in een ad om aan te wijzen waar het over gaat. De agent past het toe als nieuwe versie en vraagt of het eenmalig is of een regel voor Gazelle."}</p>`}</div>`);
   }
   dec.addEventListener("click", e => {
     const act = e.target.dataset.act; if (!act) return;
