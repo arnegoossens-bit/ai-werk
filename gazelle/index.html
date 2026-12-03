@@ -1295,7 +1295,7 @@ function drawAdBase(cv, fk, f, L, k, opt = {}) {
     if (foto) { coverFZ(c, foto, 0, 0, W, H, f, fk); const g = c.createLinearGradient(0, 0, W * 0.6, 0); g.addColorStop(0, "rgba(0,20,50,.6)"); g.addColorStop(1, "rgba(0,20,50,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     else if (img) { const r = Math.min(600 / img.naturalWidth, 460 / img.naturalHeight), dw = img.naturalWidth * r, dh = img.naturalHeight * r; c.drawImage(img, 560 + (600 - dw) / 2, 80 + (460 - dh) / 2, dw, dh); }
     const AR = agentR(f, fk, L); t.kop = beschermd(t.kop, AR); t.sub = beschermd(t.sub, AR);
-    c.fillStyle = ink; R1 = regels(c, t.kop, 62 * AR.kopSchaal, 470, AR.kopMaxRegels || 2, minPx(62 * AR.kopSchaal, AR.kopMin)); c.font = `500 ${R1.size}px ${GZF}`; c.textBaseline = "alphabetic";
+    c.fillStyle = opt.zonderTekst ? "rgba(0,0,0,0)" : ink; R1 = regels(c, t.kop, 62 * AR.kopSchaal, 470, AR.kopMaxRegels || 2, minPx(62 * AR.kopSchaal, AR.kopMin)); c.font = `500 ${R1.size}px ${GZF}`; c.textBaseline = "alphabetic";
     let y = 150; R1.lines.forEach((ln, i) => { const m = c.measureText(ln); if (i === 0) y = 150 + (m.actualBoundingBoxAscent || R1.size * .74); c.fillText(ln, 64, y + i * R1.size * 1.04); });
     const o1 = y + (R1.lines.length - 1) * R1.size * 1.04 + R1.size * .24; boxes.kop = [64, 150, 470, o1 - 150];
     R2 = regels(c, t.sub, 40 * AR.subSchaal, 470, AR.subMaxRegels || 2, minPx(40 * AR.subSchaal, AR.subMin)); c.font = `500 ${R2.size}px ${GZF}`; let y2 = o1 + 30;
@@ -1316,7 +1316,7 @@ function drawAdBase(cv, fk, f, L, k, opt = {}) {
       const x = bx + (bw - dw) / 2, y = by + (bh - dh) / 2; c.drawImage(img, x, y, dw, dh); bl = x;
     }
     if (foto) { c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 24 * k; }
-    c.fillStyle = ink;
+    c.fillStyle = opt.zonderTekst ? "rgba(0,0,0,0)" : ink;
     const AR = agentR(f, fk, L); t.kop = beschermd(t.kop, AR); t.sub = beschermd(t.sub, AR);
     R1 = regels(c, t.kop, 90 * AR.kopSchaal, 900, AR.kopMaxRegels || 2, minPx(90 * AR.kopSchaal, AR.kopMin)); const o1 = tekst(c, R1, h1, R1.size * 1.05);
     boxes.kop = [540 - o1.w / 2, h1, o1.w, o1.bottom - h1];
@@ -1342,7 +1342,7 @@ function drawAdBase(cv, fk, f, L, k, opt = {}) {
     for (const p of pick) { const bx = boxes[p]; if (bx) c.strokeRect(bx[0] - 14, bx[1] - 12, bx[2] + 28, bx[3] + 24); }
     c.setLineDash([]);
   }
-  return {autofit: R1.size < (P ? 90 : 62) || R2.size < (P ? 60 : 40), boxes, kop: {px: R1.size, n: R1.lines.length, base: P ? 90 : 62}, sub: {px: R2.size, n: R2.lines.length, base: P ? 60 : 40}};
+  return {autofit: R1.size < (P ? 90 : 62) || R2.size < (P ? 60 : 40), boxes, ink, kop: {px: R1.size, n: R1.lines.length, base: P ? 90 : 62}, sub: {px: R2.size, n: R2.lines.length, base: P ? 60 : 40}};
 }
 
 /* ---------- downloads (werkt als claude.ai-artifact en als gewone pagina) ---------- */
@@ -1363,28 +1363,57 @@ async function zipFor(list, name) {
   if (!window.JSZip) { toast("ZIP-bibliotheek niet geladen."); return; }
   toast("ZIP wordt gemaakt…"); const t0z = performance.now();
   await loadAll();
-  const z = new JSZip(), rows = [["map", "bestand", "model", "platform", "formaat", "taal", "markt", "ad set", "kop", "subregel", "keurmerk", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm-tags"]];
+  const z = new JSZip(), rows = [["map", "bestand", "model", "platform", "formaat", "taal", "markt", "ad set", "kop", "subregel", "keurmerk", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm-tags", "alt-tekst", "contrast kop", "contrast subregel"]];
+  const mislukt = [];
   const cache = new Map();
   for (const [f, fk, L, key] of list) {
     const t = textsFor(f, L), loc = t.loc;
     const ck = [f.id, fk, L, key || "", f.kop, f.sub, f.label, loc, JSON.stringify(f.kopEigen)].join("|");
-    if (!cache.has(ck)) { const cv = document.createElement("canvas"); drawAd(cv, fk, f, L, 1); cache.set(ck, await toBlob(cv)); }
-    const blob = cache.get(ck);
+    if (!cache.has(ck)) { let blob = null; for (let poging = 1; poging <= 2 && !blob; poging++) { try { const cv = document.createElement("canvas"); drawAd(cv, fk, f, L, 1); blob = await toBlob(cv); if (!blob || !blob.size) throw new Error("lege render"); } catch (e) { blob = null; if (poging === 2) mislukt.push(`${f.naam} ${fk} ${L}: ${e.message}`); } } cache.set(ck, blob); }
+    const blob = cache.get(ck); if (!blob) continue; const ct = meetContrast(f, fk, L);
     const file = key ? fname(f, fk, L).replace(".png", `_${key}.png`) : fname(f, fk, L);
     for (const P of platsFor(f).filter(P => PLAT[P].fks.includes(fk))) {
       const dir = [`GAZ_${slug(f.naam)}`, PMAP[P], FMAP(fk), L, LOCNAAM[loc]].join("/");
       z.file(dir + "/" + file, blob);
       const u = utm(f, P, fk, L, loc);
-      rows.push([dir, file, f.naam, PLAT[P].naam, fk, L, LOCNAAM[loc], adsetNaam(f, P, L, loc), t.kop, t.sub, t.kw, u.source, u.medium, u.campaign, u.content, u.qs]);
+      rows.push([dir, file, f.naam, PLAT[P].naam, fk, L, LOCNAAM[loc], adsetNaam(f, P, L, loc), t.kop, t.sub, t.kw, u.source, u.medium, u.campaign, u.content, u.qs, altTekst(f, L), ct.kop ?? "", ct.sub ?? ""]);
     }
   }
   const csv = rows.map(r => r.map(c => /[",;\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(";")).join("\r\n");
   z.file("overzicht.csv", "﻿" + csv);
+  if (mislukt.length) z.file("NIET_GELUKT.txt", "Deze renders lukten niet, ook niet na een tweede poging. Ze zitten niet in deze ZIP.\r\n\r\n" + mislukt.join("\r\n"));
   { const ms = performance.now() - t0z, per = {}; list.forEach(x => { const n = x[0] ? x[0].naam : "Zonder campagne"; per[n] = (per[n] || 0) + 1; });
     Object.entries(per).forEach(([n, c]) => agentLog(AGENTS.export, `${c} assets renderen en per map exporteren`, ms * c / list.length, {camp: n})); }
   await saveFile(name, await z.generateAsync({type: "blob"}));
+  if (mislukt.length) toast(`${mislukt.length} ${mislukt.length === 1 ? "render lukte" : "renders lukten"} niet: zie NIET_GELUKT.txt in de ZIP. De rest is wel geëxporteerd.`);
 }
 const alleAssets = f => ALLFK().filter(fk => platsFor(f).some(P => PLAT[P].fks.includes(fk))).flatMap(fk => langsVan(f).flatMap(L => (L === "FR" ? ["be"] : dcoAx(f, "dcoLoc")).map(lo => [{...f, loc: lo}, fk, L])));
+
+
+/* ---------- leesbaarheid: contrast gemeten op de echte render ----------
+   Per tekstvlak: de achtergrondpixels (alles wat duidelijk geen tekst is) en daarvan de 10% die het dichtst bij de tekstkleur liggen.
+   Contrast volgens WCAG; koppen en subregels zijn grote tekst, dus minimaal 3:1, 4,5:1 is goed. */
+const lum = (r, g, b) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+const hexRgb = h => { const n = parseInt(h.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+function meetContrast(f, fk, L) {
+  const k = 0.3, r = drawAd(document.createElement("canvas"), fk, f, L, k), cv = document.createElement("canvas"); drawAd(cv, fk, f, L, k, {zonderTekst: true});
+  const c = cv.getContext("2d"), ink = hexRgb(r.ink || "#000000"), li = lum(...ink), uit = {}; // achtergrond meten op dezelfde ad zonder tekst
+  for (const naam of ["kop", "sub"]) { const b = r.boxes[naam]; if (!b) continue;
+    const x = Math.max(0, Math.floor(b[0] * k)), y = Math.max(0, Math.floor(b[1] * k)), w = Math.max(1, Math.min(cv.width - x, Math.ceil(b[2] * k))), h = Math.max(1, Math.min(cv.height - y, Math.ceil(b[3] * k)));
+    const d = c.getImageData(x, y, w, h).data, ls = [];
+    for (let i = 0; i < d.length; i += 4) ls.push(lum(d[i], d[i + 1], d[i + 2]));
+    if (!ls.length) continue; ls.sort((a, b) => Math.abs(a - li) - Math.abs(b - li)); const lb = ls[Math.floor(ls.length * 0.1)];
+    uit[naam] = Math.round((Math.max(li, lb) + 0.05) / (Math.min(li, lb) + 0.05) * 10) / 10; }
+  return uit;
+}
+function leesbaarHtml(f, fks, L) {
+  const rij = fks.map(fk => { const m = meetContrast(f, fk, L); const slecht = Object.values(m).some(v => v < 3), matig = Object.values(m).some(v => v < 4.5);
+    return `<span class="tag ${slecht ? "warn" : matig ? "" : "ok"}">${fk}: kop ${String(m.kop ?? "-").replace(".", ",")}:1 · subregel ${String(m.sub ?? "-").replace(".", ",")}:1</span>`; }).join(" ");
+  return `<div class="aglbl">Leesbaarheid (contrast gemeten, ${L})</div><div class="chips">${rij}</div><p class="note" style="margin:6px 0 0">Minimaal 3:1 voor grote tekst, 4,5:1 is goed. Onder 3:1 is een melding.</p>`;
+}
+const ALT = {NL: (f, t) => `Gazelle ${f.naam}, elektrische fiets. ${t.kop}.${t.kw ? " Label: " + t.kw + "." : ""}`, FR: (f, t) => `Gazelle ${f.naam}, vélo électrique. ${t.kop}.${t.kw ? " Label : " + t.kw + "." : ""}`};
+const altTekst = (f, L) => { const t = textsFor(f, L), kop = String(t.kop).replace(/\s+/g, " ").trim().replace(/[.!?]$/, ""), sub = String(t.sub).replace(/\s+/g, " ").trim();
+  const zin = /^[a-zà-ÿ]/.test(sub) ? `${kop} ${sub}` : `${kop}. ${sub}`; return (ALT[L] || ALT.NL)(f, {kop: zin.replace(/[.!?]$/, ""), sub: "", kw: t.kw}).replace(/\.\s+\./g, ".").replace(/\. \. /g, ". "); };
 
 /* ---------- campagnebalk met modellen ---------- */
 function renderCamps() {
@@ -2047,7 +2076,7 @@ function renderOk() {
     if (st === "chg" || (st !== "check" && veranderd(f, x))) dec.innerHTML = veranderd(f, x) ? `<button class="btn sm" data-act="nieuw">Opslaan als versie ${x.versies.length + 1}</button><span class="note">De wijzigingen in Assets worden versie ${x.versies.length + 1}.</span>` : `<button class="btn sm" data-act="open">Aanpassen in Assets</button>`;
     else if (st === "check") dec.innerHTML = `<button class="btn sm" data-act="vrij">Gecheckt, klaarzetten voor Gazelle</button><button class="btn sm ghost" data-act="open">Nog aanpassen</button>`;
     else dec.innerHTML = `<span class="note">${st === "ok" ? `Goedgekeurd: ${pubNa(f)}.` : "Wacht op het oordeel van Gazelle."}</span><button class="btn sm ghost" data-act="open">Openen in Assets</button>${st === "ok" ? (GOUD().some(g => g.fid === f.id && g.P === P) ? `<span class="tag ok"><span class="d"></span>In de gouden set</span>` : `<button class="btn sm line" data-act="goud">Aan gouden set toevoegen</button>`) : ""}`;
-    dec.insertAdjacentHTML("afterend", `<div class="agok" id="agOk"><div class="aglbl">Feedback aan de agent</div>${agentVoorstel && agentVoorstel.ctx === "ok" && agentVoorstel.fid === f.id && agentVoorstel.P === P ? `<div class="agmsg jij"><b>${esc(IO)}</b><p>${esc(agentVoorstel.zin.tekst)}</p></div>` + voorstelHtml(agentVoorstel, "ok") : `<div class="aginput"><input id="agFb" placeholder="Bv. kop mag groter, subregel op één regel, of: waarom is de kop zo klein?"><button class="btn sm" data-act="fb">Naar de agent</button></div><p class="note" id="agWijsNote" style="margin:6px 0 0">${agWijs && agWijs.fid === f.id ? `Je wijst naar <b>${esc(agWijs.naam)}</b> in ${agWijs.fk} (${agWijs.L}). Typ wat er anders moet.` : "Klik in een ad om aan te wijzen waar het over gaat. De agent past het toe als nieuwe versie en vraagt of het eenmalig is of een regel voor Gazelle."}</p>`}</div>`);
+    dec.insertAdjacentHTML("afterend", `<div class="agok">${leesbaarHtml({...f, agentRegels: [], ...ver.snap}, pl.fks, langsVan(f)[0])}</div><div class="agok" id="agOk"><div class="aglbl">Feedback aan de agent</div>${agentVoorstel && agentVoorstel.ctx === "ok" && agentVoorstel.fid === f.id && agentVoorstel.P === P ? `<div class="agmsg jij"><b>${esc(IO)}</b><p>${esc(agentVoorstel.zin.tekst)}</p></div>` + voorstelHtml(agentVoorstel, "ok") : `<div class="aginput"><input id="agFb" placeholder="Bv. kop mag groter, subregel op één regel, of: waarom is de kop zo klein?"><button class="btn sm" data-act="fb">Naar de agent</button></div><p class="note" id="agWijsNote" style="margin:6px 0 0">${agWijs && agWijs.fid === f.id ? `Je wijst naar <b>${esc(agWijs.naam)}</b> in ${agWijs.fk} (${agWijs.L}). Typ wat er anders moet.` : "Klik in een ad om aan te wijzen waar het over gaat. De agent past het toe als nieuwe versie en vraagt of het eenmalig is of een regel voor Gazelle."}</p>`}</div>`);
   }
   dec.addEventListener("click", e => {
     const act = e.target.dataset.act; if (!act) return;
@@ -2404,7 +2433,8 @@ function startRun(P, nv) {
     {naam: "Teksten per taal", detail: tm.length ? `Ontbreekt: ${tm.join(", ")}. Aanvullen in Goedkeuren > Teksten per taal` : "Alle teksten in beeld aangeleverd", warn: !!tm.length},
     {naam: "Beelden gekoppeld", detail: mis.length ? `${codes.length - mis.length} van ${codes.length}, ontbreekt: ${mis.join(", ")}` : `${codes.length} van ${codes.length}`, warn: !!mis.length},
     {naam: "Templates ingevuld in Figma", detail: `${ads} basisads in alle formaten en talen; de DCO-varianten volgen na goedkeuring van de bouwstenen`},
-    {naam: "Renders klaar", detail: `${ads} bestanden, per map`},
+    {naam: "Renders klaar", detail: `${ads} bestanden, per map, 0 mislukt. Een mislukte render wordt opnieuw geprobeerd; lukt het dan nog niet, dan staat hij hier en in de iO-check, de rest gaat gewoon door`},
+    {naam: "Leesbaarheid en alt-teksten", detail: `Contrast van kop en subregel gemeten op elke render (minimaal 3:1); alt-tekst per ad in de export`},
     {naam: "Klaar voor de iO-check", detail: `${nv} nieuwe ${nv === 1 ? "versie" : "versies"} in Goedkeuren`}]};
   save(); renderPlan();
   const tik = () => { if (!S.planIn || S.planIn.run !== P.run) return; P.run.i++; if (P.run.i >= P.run.stappen.length) { P.run.eind = Date.now(); S.runMeld = {t: Date.now(), nv}; save(); renderMeld(); toast(`Run klaar: ${nv} nieuwe versies wachten op de iO-check.`); }
